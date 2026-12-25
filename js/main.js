@@ -1,0 +1,347 @@
+/* AUS Tracker — bootstrap, DOM events, SSE updates. */
+(function () {
+  'use strict';
+
+  const App = window.AUS;
+  const { $, $$ } = App;
+  const state = App.state;
+  const TABS = ['overview', 'attendance', 'today', 'timetable', 'marks'];
+  const minDelay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  let splashHidden = false;
+  let lastReauthModalAt = 0;
+
+  function hideSplash() {
+    if (splashHidden) return;
+    splashHidden = true;
+    const splash = App.els.splash;
+    if (!splash) return;
+    splash.classList.add('is-done');
+    setTimeout(() => {
+      splash.hidden = true;
+    }, 520);
+  }
+
+  // ---------------------------------------------------------------------
+  // Initial state
+  // ---------------------------------------------------------------------
+  async function loadInitialState() {
+    try {
+      const [res] = await Promise.all([App.api('/api/state'), App.pollHealth(), minDelay(850)]);
+      App.hydrateFromState(res);
+      if (!TABS.includes(state.tab)) state.tab = 'overview';
+      state.previewTarget = null;
+      if (state.snapshot) {
+        App.showDashboard();
+      } else {
+        App.showLogin();
+      }
+    } catch (err) {
+      state.serverDown = true;
+      App.showLogin();
+      App.renderConn();
+      hideSplash();
+      App.toastApiError(err, 'Tracker server is not reachable');
+    } finally {
+      hideSplash();
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Live server events (SSE)
+  // ---------------------------------------------------------------------
+  function targetAdjusting() {
+    const active = document.activeElement;
+    return state.previewTarget != null || (active && active.id === 'targetRange');
+  }
+
+  function rerenderFromBackground() {
+    if (state.view !== 'dashboard' || !state.snapshot || state.modalOpen) return;
+    if (targetAdjusting()) {
+      App.renderSchedulerUI();
+      return;
+    }
+    App.renderDashboard();
+    App.renderTopbar();
+  }
+
+  function notifyExpired(roll) {
+    if (state._expiredNotified === roll) return;
+    state._expiredNotified = roll;
+    App.toast('warn', 'Auto-sync paused', 'The AUS portal session expired. Use Reconnect to sign in again.');
+  }
+
+  async function handleServerEvent(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'sync') {
+      if (!msg.ok) {
+        if (state.view !== 'dashboard' || state.isDemo || App.isBusy() || state.modalOpen) return;
+        if (msg.roll && msg.roll !== state.roll) return;
+        const code = msg.error && msg.error.code;
+        if (code === 'SESSION_EXPIRED') {
+          state.scheduler = { ...(state.scheduler || {}), active: false, reason: 'session_expired', roll: msg.roll || state.roll, nextRunAt: null, running: false };
+          App.renderSchedulerUI();
+          notifyExpired(msg.roll || state.roll);
+        } else if (msg.error) {
+          App.toastApiError(msg.error, 'Background sync failed');
+        }
+        return;
+      }
+      if (App.isBusy() || state.modalOpen) return;
+      if (!msg.roll || msg.roll !== state.roll || state.isDemo) return;
+      const before = state.snapshot ? App.computeSummary(state.snapshot, state.settings.target) : null;
+      const beforeSource = state.snapshot ? state.snapshot.source : '';
+      state.snapshot = msg.snapshot;
+      state.history = Array.isArray(msg.history) ? msg.history : state.history;
+      const after = App.computeSummary(state.snapshot, state.settings.target);
+      rerenderFromBackground();
+      const changed =
+        !before ||
+        before.stats.hasAttendance !== after.stats.hasAttendance ||
+        before.overall.held !== after.overall.held ||
+        before.overall.attended !== after.overall.attended ||
+        before.subjects.length !== after.subjects.length ||
+        beforeSource !== state.snapshot.source;
+      if (changed) {
+        if (after.stats.hasAttendance) {
+          App.toast('success', 'Attendance updated in the background', `${after.overall.percentage}% overall · ${after.overall.attended} of ${after.overall.held} classes attended.`);
+        } else {
+          App.toast('info', 'Background sync finished', 'Profile was refreshed; the attendance report is still not available.');
+        }
+      }
+      App.refreshAccounts();
+      return;
+    }
+
+    if (msg.type === 'scheduler') {
+      state.scheduler = msg.scheduler || {};
+      if (state.scheduler.active) state._expiredNotified = null;
+      if (state.scheduler.reason === 'session_expired' && state.scheduler.roll && state.scheduler.roll === state.roll && !state.isDemo) {
+        notifyExpired(state.scheduler.roll);
+      }
+      rerenderFromBackground();
+      return;
+    }
+
+    if (msg.type === 'settings') {
+      if (msg.settings) state.settings = msg.settings;
+      if (App.isBusy() || state.previewTarget != null) return;
+      if (!msg.roll || msg.roll !== state.roll) return;
+      const active = document.activeElement;
+      if (state.view === 'dashboard' && state.snapshot && !state.modalOpen && (!active || active.id !== 'targetRange')) {
+        if (msg.snapshot) {
+          state.snapshot = msg.snapshot;
+          state.history = Array.isArray(msg.history) ? msg.history : state.history;
+        }
+        App.renderDashboard();
+      }
+      return;
+    }
+
+    if (msg.type === 'demo') {
+      if (App.isBusy() || state.modalOpen || !state.isDemo) return;
+      if (msg.snapshot) {
+        state.snapshot = msg.snapshot;
+        state.history = Array.isArray(msg.history) ? msg.history : state.history;
+        if (state.view === 'dashboard') {
+          App.renderDashboard();
+          App.renderTopbar();
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'accounts') {
+      await App.refreshAccounts();
+      if (!state.isDemo && state.roll && state.view === 'dashboard' && !state.accounts.some((a) => a.roll === state.roll)) {
+        state.snapshot = null;
+        state.history = [];
+        state.roll = null;
+        App.showLogin();
+        App.toast('info', 'Account removed', 'This account was removed from another tab.');
+      }
+    }
+  }
+
+  function startEvents() {
+    if (!('EventSource' in window)) return;
+    const source = new EventSource('/api/events');
+    source.onmessage = (event) => {
+      let msg = null;
+      try {
+        msg = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+      Promise.resolve(handleServerEvent(msg)).catch(() => {});
+    };
+    source.onopen = () => {
+      state.serverDown = false;
+      App.renderConn();
+    };
+    // EventSource reconnects on its own; health polling covers the meantime.
+  }
+
+  // ---------------------------------------------------------------------
+  // Event wiring
+  // ---------------------------------------------------------------------
+  function wireEvents() {
+    const e = App.els;
+
+    e.loginForm.addEventListener('submit', (event) => App.submitLogin(event));
+
+    e.loginRoll.addEventListener('input', () => {
+      const input = e.loginRoll;
+      const start = input.selectionStart;
+      const upper = input.value.toUpperCase();
+      if (upper !== input.value) {
+        input.value = upper;
+        try {
+          input.setSelectionRange(start, start);
+        } catch (_) {}
+      }
+      App.setFieldError('roll', '');
+      App.hideLoginError();
+    });
+
+    e.loginPass.addEventListener('input', () => {
+      App.setFieldError('pass', '');
+      App.hideLoginError();
+    });
+
+    e.passToggle.addEventListener('click', () => {
+      const showing = e.loginPass.type === 'text';
+      e.loginPass.type = showing ? 'password' : 'text';
+      e.passToggle.classList.toggle('is-visible', !showing);
+      e.passToggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      e.passToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      e.loginPass.focus();
+    });
+
+    e.demoBtn.addEventListener('click', (event) => App.runDemo(event.currentTarget));
+    e.themeBtn.addEventListener('click', () => App.toggleTheme());
+
+    e.brandBtn.addEventListener('click', () => {
+      if (App.isBusy()) return;
+      App.closeModal();
+      if (state.view === 'dashboard') App.showLogin();
+      else if (state.snapshot) App.showDashboard();
+    });
+
+    e.switchBtn.addEventListener('click', () => {
+      if (App.isBusy()) return;
+      App.closeModal();
+      App.showLogin();
+      e.loginRoll.focus();
+      e.loginRoll.select();
+    });
+
+    e.savedList.addEventListener('click', (event) => {
+      const removeBtn = event.target.closest('[data-saved-remove]');
+      if (removeBtn) {
+        const roll = removeBtn.getAttribute('data-saved-remove');
+        const account = state.accounts.find((a) => a.roll === roll);
+        App.openRemoveModal(roll, account && account.name ? `${account.name} (${roll})` : roll);
+        return;
+      }
+      const openBtn = event.target.closest('[data-saved-open]');
+      if (openBtn) App.openAccount(openBtn.getAttribute('data-saved-open'));
+    });
+
+    e.modalClose.addEventListener('click', () => App.closeModal());
+    e.modal.addEventListener('click', (event) => {
+      if (event.target === e.modal) App.closeModal();
+    });
+    e.modal.addEventListener('close', () => {
+      state.modalOpen = false;
+    });
+
+    document.addEventListener('click', (event) => {
+      const modalBtn = event.target.closest('[data-modal]');
+      if (modalBtn) App.openInfoModal(modalBtn.getAttribute('data-modal'));
+    });
+
+    e.dashTabs.addEventListener('click', (event) => {
+      const tab = event.target.closest('.tab');
+      if (tab && !tab.disabled) App.activateTab(tab.dataset.tab);
+    });
+
+    e.dashTabs.addEventListener('keydown', (event) => {
+      const tabs = $$('.tab', e.dashTabs);
+      const index = tabs.indexOf(document.activeElement);
+      if (index < 0) return;
+      let next = -1;
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      if (next >= 0) {
+        event.preventDefault();
+        App.activateTab(tabs[next].dataset.tab, { focus: true });
+      }
+    });
+
+    e.viewDashboard.addEventListener('click', (event) => {
+      const gotoBtn = event.target.closest('[data-goto-tab]');
+      if (gotoBtn) {
+        App.activateTab(gotoBtn.getAttribute('data-goto-tab'));
+        return;
+      }
+      const actionBtn = event.target.closest('[data-action]');
+      if (!actionBtn) return;
+      if (actionBtn.getAttribute('data-action') === 'refresh') App.refreshNow();
+    });
+
+    e.refreshBtn.addEventListener('click', () => App.refreshNow());
+    e.heroDemoBtn.addEventListener('click', (event) => App.runDemo(event.currentTarget));
+    e.autoToggle.addEventListener('click', () => App.toggleAuto());
+
+    const openReauth = () => {
+      const now = Date.now();
+      if (now - lastReauthModalAt < 400) return;
+      lastReauthModalAt = now;
+      App.openReauthModal({
+        code: 'SESSION_EXPIRED',
+        message: 'The AUS portal session has expired.',
+      });
+    };
+    e.heroReauthBtn.addEventListener('click', openReauth);
+    e.sessionReauthBtn.addEventListener('click', openReauth);
+
+    window.addEventListener('online', () => App.pollHealth());
+    window.addEventListener('offline', () => {
+      state.serverDown = true;
+      App.renderConn();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        App.pollHealth();
+        App.refreshState();
+      }
+    });
+  }
+
+  function init() {
+    App.cacheEls();
+    const savedTheme = App.storageGet('aus-theme');
+    App.applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+    [App.els.demoBtn, App.els.refreshBtn, App.els.heroDemoBtn, App.els.heroReauthBtn, App.els.sessionReauthBtn].forEach(App.prepareButton);
+    App.els.loginRoll.value = '';
+    App.els.loginPass.value = '';
+    if (!TABS.includes(state.tab)) state.tab = 'overview';
+    App.els.viewLogin.hidden = false;
+    App.els.viewDashboard.hidden = true;
+    App.renderConn();
+    App.renderSaved();
+    wireEvents();
+    setTimeout(hideSplash, 6000);
+    loadInitialState().then(() => {
+      startEvents();
+      setInterval(() => App.pollHealth(), 45000);
+      // Recompute today's clock phases / bunk plan from /api/state every 30s.
+      setInterval(() => App.refreshState(), 30000);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

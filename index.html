@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="AUS Attendance Tracker — automated ECAP attendance, timetable and marks for Aditya University AUS students.">
+  <title>AUS Tracker | Attendance Portal</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <span class="splash-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9L12 2.5Z"/><path d="M3.3 7.6 12 12.4l8.7-4.8M12 12.4v9"/></svg>
+      </span>
+      <span class="splash-word">AUS<span>TRACKER</span></span>
+    </div>
+    <div class="splash-line" aria-hidden="true"><span></span></div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="AUS Tracker home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9L12 2.5Z"/><path d="M3.3 7.6 12 12.4l8.7-4.8M12 12.4v9"/></svg>
+      </span>
+      <span class="brand-name">AUS<span>/</span>TRACKER</span>
+    </button>
+
+    <div class="topbar-right">
+      <span class="conn-pill" id="connPill" title="Local browser helper status">
+        <span class="dot"></span><span id="connText">HELPER IDLE</span>
+      </span>
+      <span class="top-account" id="topAccount" hidden>
+        <span class="top-account-name" id="topAccountName"></span>
+        <button class="top-switch" id="switchBtn" type="button" title="Switch account">SWITCH</button>
+      </span>
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch colour theme" title="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- ============================== LOGIN ============================== -->
+    <section class="view login-view" id="viewLogin" aria-labelledby="loginHeading">
+      <aside class="login-brand">
+        <div class="login-brand-inner">
+          <p class="eyebrow login-eyebrow">ATTENDANCE PORTAL</p>
+          <h1 class="monogram" id="loginHeading">AUS<span class="monogram-dot" aria-hidden="true">.</span></h1>
+          <p class="brand-line">One quiet place for your Aditya University attendance. Live ECAP data, target planning and every class that matters.</p>
+          <nav class="brand-links" aria-label="About this app">
+            <button class="brand-link" type="button" data-modal="about">ABOUT <span class="chip-new">NEW</span></button>
+            <span class="brand-sep" aria-hidden="true">|</span>
+            <button class="brand-link" type="button" data-modal="privacy">PRIVACY <span class="chip-new">NEW</span></button>
+          </nav>
+        </div>
+        <p class="login-footnote">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          AUS campus · ECAP sync · password never stored
+        </p>
+      </aside>
+
+      <div class="login-panel">
+        <p class="panel-eyebrow">QUICK ACCESS</p>
+
+        <div class="campus-tabs" role="tablist" aria-label="Campus">
+          <button class="campus-tab is-active" type="button" role="tab" aria-selected="true" data-campus="AUS">AUS</button>
+          <button class="campus-tab" type="button" role="tab" aria-selected="false" disabled title="AEC support is coming soon">AEC <span class="soon">SOON</span></button>
+          <button class="campus-tab" type="button" role="tab" aria-selected="false" disabled title="ACET support is coming soon">ACET <span class="soon">SOON</span></button>
+        </div>
+
+        <form id="loginForm" novalidate autocomplete="on">
+          <div class="field-row">
+            <label class="underline-field" for="loginRoll">
+              <span>Roll Number</span>
+              <input id="loginRoll" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="25B11DS144" required aria-describedby="loginRollErr">
+            </label>
+            <label class="underline-field password-field" for="loginPass">
+              <span>ECAP Password</span>
+              <input id="loginPass" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Your ECAP password" aria-describedby="loginPassErr">
+              <button class="pass-toggle" id="passToggle" type="button" aria-label="Show password" aria-pressed="false">
+                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.2 4.2M6.3 6.3A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </label>
+          </div>
+          <p class="field-error" id="loginRollErr" hidden></p>
+          <p class="field-error" id="loginPassErr" hidden></p>
+
+          <div class="login-note">
+            <span class="note-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 8.3 7.5 9.6 4.4-1.3 7.5-5.2 7.5-9.6V6L12 3Z"/><path d="m9 12 2.1 2.1L15.2 10"/></svg>
+            </span>
+            <span><strong>Set it and forget it.</strong> Cloudflare Turnstile is solved automatically in a private browser window on this computer. Already signed in there? Leave the password blank and connect with just your roll number. Otherwise the password is used once for this sync and never written to disk.</span>
+          </div>
+
+          <div class="login-error" id="loginError" role="alert" hidden>
+            <strong id="loginErrorTitle">Could not connect</strong>
+            <span id="loginErrorMsg"></span>
+            <span class="login-error-hint" id="loginErrorHint"></span>
+          </div>
+
+          <div class="login-actions">
+            <button class="btn btn-outline" id="demoBtn" type="button">TEMP LOGIN · DEMO</button>
+            <button class="btn btn-primary" id="loginBtn" type="submit">
+              <span class="btn-label">SAVE &amp; CONNECT</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="login-progress" id="loginProgress" hidden aria-live="polite">
+            <div class="progress-track"><span id="progressBar"></span></div>
+            <p class="progress-text" id="progressText">Starting the private browser window…</p>
+            <p class="progress-sub">When a sign-in is needed, a private Chrome window opens to clear Cloudflare and sign in. It stays open in the background so later syncs are fast and can reuse the session without your password — the first run usually takes 15–30 seconds.</p>
+          </div>
+        </form>
+
+        <section class="saved" aria-labelledby="savedHeading">
+          <div class="saved-head">
+            <h2 id="savedHeading">SAVED ACCOUNTS</h2>
+            <span class="saved-count" id="savedCount"></span>
+          </div>
+          <div id="savedList" class="saved-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============================== DASHBOARD ============================== -->
+    <section class="view dashboard-view" id="viewDashboard" aria-label="Attendance dashboard" hidden>
+      <aside class="dash-hero" aria-label="Attendance summary">
+        <div class="dash-hero-top">
+          <p class="eyebrow hero-eyebrow" id="heroEyebrow">CURRENT ATTENDANCE</p>
+          <div class="hero-percent" aria-live="polite">
+            <span id="heroPercent">--</span><span class="pct-sign">%</span>
+          </div>
+          <p class="hero-caption" id="heroCaption">OVERALL · ALL SUBJECTS</p>
+          <p class="hero-advice" id="heroAdvice">Sync your account to see where you stand.</p>
+
+          <div class="hero-meter" aria-hidden="true">
+            <span class="hero-meter-fill" id="heroMeterFill"></span>
+            <span class="hero-meter-target" id="heroMeterTarget"></span>
+          </div>
+          <div class="hero-meter-legend">
+            <span id="heroLegendCounts">0 / 0 classes</span>
+            <span id="heroLegendTarget">TARGET 75%</span>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-sm" id="refreshBtn" type="button">
+              <span class="btn-label">SYNC NOW</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+            <button class="btn btn-outline btn-sm" id="heroDemoBtn" type="button">DEMO</button>
+            <button class="btn btn-outline btn-sm" id="heroReauthBtn" type="button" hidden>RECONNECT</button>
+          </div>
+
+          <div class="auto-row" id="autoRow">
+            <button class="switch" id="autoToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle automatic sync">
+              <span class="switch-thumb"></span>
+            </button>
+            <div class="auto-copy">
+              <span class="auto-title">AUTO-SYNC</span>
+              <span class="auto-sub" id="autoSub">Off — sync when you want</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-hero-bottom">
+          <div class="hero-account">
+            <span class="avatar" id="heroAvatar">--</span>
+            <div class="hero-account-copy">
+              <span class="hero-account-name" id="heroAccountName">—</span>
+              <span class="hero-account-meta" id="heroAccountMeta">—</span>
+            </div>
+          </div>
+          <p class="hero-stamp" id="heroStamp">Not synced yet</p>
+        </div>
+      </aside>
+
+      <div class="dash-main">
+        <div class="banner" id="sessionBanner" hidden role="status">
+          <span class="banner-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div class="banner-copy"><strong>Auto-sync is paused</strong><span id="sessionBannerText">Your portal session expired. Sync now to sign in again.</span></div>
+          <button class="btn btn-outline btn-xs" id="sessionReauthBtn" type="button">RECONNECT</button>
+        </div>
+
+        <div class="warn-banner" id="warnBanner" hidden role="status">
+          <span class="banner-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19.5h18.4L12 3Z"/><path d="M12 9.5v4.5M12 17h.01"/></svg></span>
+          <div class="banner-copy"><strong id="warnTitle">Heads up</strong><span id="warnText"></span></div>
+        </div>
+
+        <header class="dash-head">
+          <div class="dash-greeting">
+            <p class="eyebrow" id="dashDateEyebrow">DASHBOARD</p>
+            <h1 id="dashGreeting">Welcome back</h1>
+            <p class="dash-meta" id="dashMeta"></p>
+          </div>
+          <div class="dash-badges" id="dashBadges"></div>
+        </header>
+
+        <section class="stat-strip" aria-label="Key numbers">
+          <article class="stat">
+            <p class="stat-label">ATTENDED</p>
+            <p class="stat-value" id="statAttended">—</p>
+            <p class="stat-sub" id="statAttendedSub">classes so far</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">MISSED</p>
+            <p class="stat-value" id="statMissed">—</p>
+            <p class="stat-sub" id="statMissedSub">keep an eye on this</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">BELOW TARGET</p>
+            <p class="stat-value" id="statRisk">—</p>
+            <p class="stat-sub" id="statRiskSub">subjects at risk</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">CGPA</p>
+            <p class="stat-value" id="statCgpa">—</p>
+            <p class="stat-sub" id="statCgpaSub">academic record</p>
+          </article>
+        </section>
+
+        <nav class="tabs" id="dashTabs" role="tablist" aria-label="Dashboard sections">
+          <button class="tab is-active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview</button>
+          <button class="tab" id="tab-attendance" type="button" role="tab" aria-selected="false" aria-controls="panel-attendance" data-tab="attendance">Attendance <span class="tab-count" id="tabCountSubjects">0</span></button>
+          <button class="tab" id="tab-today" type="button" role="tab" aria-selected="false" aria-controls="panel-today" data-tab="today">Today</button>
+          <button class="tab" id="tab-timetable" type="button" role="tab" aria-selected="false" aria-controls="panel-timetable" data-tab="timetable">Timetable</button>
+          <button class="tab" id="tab-marks" type="button" role="tab" aria-selected="false" aria-controls="panel-marks" data-tab="marks">Marks</button>
+        </nav>
+
+        <div class="panels">
+          <section class="panel is-active" id="panel-overview" role="tabpanel" data-panel="overview" aria-labelledby="tab-overview" tabindex="0"></section>
+          <section class="panel" id="panel-attendance" role="tabpanel" data-panel="attendance" aria-labelledby="tab-attendance" tabindex="0" hidden></section>
+          <section class="panel" id="panel-today" role="tabpanel" data-panel="today" aria-labelledby="tab-today" tabindex="0" hidden></section>
+          <section class="panel" id="panel-timetable" role="tabpanel" data-panel="timetable" aria-labelledby="tab-timetable" tabindex="0" hidden></section>
+          <section class="panel" id="panel-marks" role="tabpanel" data-panel="marks" aria-labelledby="tab-marks" tabindex="0" hidden></section>
+        </div>
+
+        <footer class="dash-foot">
+          <span>AUS Tracker · unofficial companion for Aditya University students</span>
+          <button class="text-link" type="button" data-modal="privacy">HOW YOUR DATA IS HANDLED</button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog class="modal" id="modal" aria-labelledby="modalTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">AUS TRACKER</p>
+          <h2 id="modalTitle">Title</h2>
+        </div>
+        <button class="icon-btn" id="modalClose" type="button" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">AUS Tracker needs JavaScript to talk to the attendance server.</div>
+  </noscript>
+
+  <script src="js/demo-data.js" defer></script>
+  <script src="js/demo-shim.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/render.js" defer></script>
+  <script src="js/actions.js" defer></script>
+  <script src="js/flow.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>
