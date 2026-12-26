@@ -369,6 +369,8 @@
               await App.api(`/api/accounts/${encodeURIComponent(roll)}`, { method: 'DELETE' });
               App.closeModal();
               App.state.accounts = App.state.accounts.filter((a) => a.roll !== roll);
+              if (App.storageGet('aus-auth-focus-roll') === roll) App.storageSet('aus-auth-focus-roll', '');
+              if (App.state.authIssue && App.state.authIssue.roll === roll) App.state.authIssue = null;
               App.renderSaved();
               if (App.state.roll === roll) {
                 App.state.snapshot = null;

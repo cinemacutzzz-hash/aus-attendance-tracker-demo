@@ -36,6 +36,10 @@
     if (data.selfHeal) state.selfHeal = data.selfHeal;
     if (data.authIssue !== undefined) state.authIssue = data.authIssue;
     else if (data.ok && data.snapshot) state.authIssue = null;
+    if (demo || (data.ok && data.snapshot)) {
+      // A successful sign-in or demo visit ends any remembered failed login.
+      App.storageSet('aus-auth-focus-roll', '');
+    }
     if (data.snapshot) {
       state.snapshot = data.snapshot;
       state.history = Array.isArray(data.history) ? data.history : [];
@@ -415,6 +419,9 @@
     const canonical = err && err.authIssue && AUTH_REASONS.includes(err.authIssue.reason) ? err.authIssue : null;
     if (canonical) {
       state.authIssue = { ...canonical };
+      if (canonical.roll && /^[A-Z0-9]{4,20}$/.test(canonical.roll)) {
+        App.storageSet('aus-auth-focus-roll', canonical.roll);
+      }
       return;
     }
     const reason =
@@ -434,6 +441,9 @@
       hint: (err && err.hint) || '',
       at: new Date().toISOString(),
     };
+    if (state.authIssue.roll && /^[A-Z0-9]{4,20}$/.test(state.authIssue.roll)) {
+      App.storageSet('aus-auth-focus-roll', state.authIssue.roll);
+    }
   };
 
   App.renderSchedulerUI = function renderSchedulerUI() {

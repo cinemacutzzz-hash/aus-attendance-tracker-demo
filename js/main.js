@@ -26,7 +26,13 @@
   // ---------------------------------------------------------------------
   async function loadInitialState() {
     try {
-      const [res] = await Promise.all([App.api('/api/state'), App.pollHealth(), minDelay(850)]);
+      // A device that just failed to sign in keeps showing that roll's error
+      // after reload instead of silently reverting to another saved account.
+      const focusRoll = App.storageGet('aus-auth-focus-roll');
+      const statePath = /^[A-Z0-9]{4,20}$/.test(focusRoll || '')
+        ? `/api/state?roll=${encodeURIComponent(focusRoll)}`
+        : '/api/state';
+      const [res] = await Promise.all([App.api(statePath), App.pollHealth(), minDelay(850)]);
       App.hydrateFromState(res);
       if (!TABS.includes(state.tab)) state.tab = 'overview';
       state.previewTarget = null;
@@ -34,6 +40,19 @@
         App.showDashboard();
       } else {
         App.showLogin();
+        if (state.roll && /^[A-Z0-9]{4,20}$/.test(state.roll) && App.els.loginRoll && !App.els.loginRoll.value) {
+          App.els.loginRoll.value = state.roll;
+        }
+        const issue = App.currentAuthIssue();
+        if (issue) {
+          App.showLoginError({
+            code: issue.code,
+            message: issue.message,
+            hint: issue.hint,
+            authIssue: issue,
+            status: 409,
+          });
+        }
       }
     } catch (err) {
       // A JSON error with an HTTP status means the server answered; only a
