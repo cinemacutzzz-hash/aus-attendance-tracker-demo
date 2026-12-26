@@ -412,6 +412,11 @@
 
   App.noteAuthErrorFromApi = function noteAuthErrorFromApi(err, roll) {
     const code = err && err.code;
+    const canonical = err && err.authIssue && AUTH_REASONS.includes(err.authIssue.reason) ? err.authIssue : null;
+    if (canonical) {
+      state.authIssue = { ...canonical };
+      return;
+    }
     const reason =
       code === 'TURNSTILE_TIMEOUT'
         ? 'awaiting_turnstile'
@@ -889,7 +894,10 @@
     const invalid = code === 'INVALID_CREDENTIALS';
     const relayOnly = Boolean(state.capabilities && state.capabilities.relayOnly);
     const issue = App.currentAuthIssue();
-    const detail = (err && App.errorText(err)) || (issue && `${issue.message}${issue.hint ? ` ${issue.hint}` : ''}`) || 'The AUS portal session has expired.';
+    const detail =
+      (issue && `${issue.message}${issue.hint ? ` ${issue.hint}` : ''}`) ||
+      (err && App.errorText(err)) ||
+      'The AUS portal session has expired.';
     const lead = awaiting
       ? `${detail} Automatic checks are paused for ${roll}. Sign in again with your ECAP password${relayOnly ? ' from a home connection — this hosted tracker cannot finish the portal’s Cloudflare verification on its own' : ''}.`
       : invalid

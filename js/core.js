@@ -510,6 +510,7 @@
         hint: err.hint || '',
         portalMessage: err.portalMessage || '',
         status: response.status,
+        authIssue: (payload && payload.authIssue) || null,
       };
     }
     return payload || {};
