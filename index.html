@@ -139,66 +139,6 @@
 
     <!-- ============================== DASHBOARD ============================== -->
     <section class="view dashboard-view" id="viewDashboard" aria-label="Attendance dashboard" hidden>
-      <aside class="dash-hero" aria-label="Attendance summary">
-        <div class="dash-hero-top">
-          <p class="eyebrow hero-eyebrow" id="heroEyebrow">CURRENT ATTENDANCE</p>
-          <div class="hero-percent" aria-live="polite">
-            <span id="heroPercent">--</span><span class="pct-sign">%</span>
-          </div>
-          <p class="hero-caption" id="heroCaption">OVERALL · ALL SUBJECTS</p>
-          <p class="hero-advice" id="heroAdvice">Sync your account to see where you stand.</p>
-
-          <div class="hero-meter" aria-hidden="true">
-            <span class="hero-meter-fill" id="heroMeterFill"></span>
-            <span class="hero-meter-target" id="heroMeterTarget"></span>
-          </div>
-          <div class="hero-meter-legend">
-            <span id="heroLegendCounts">0 / 0 classes</span>
-            <span id="heroLegendTarget">TARGET 75%</span>
-          </div>
-
-          <div class="hero-actions">
-            <button class="btn btn-primary btn-sm" id="refreshBtn" type="button">
-              <span class="btn-label">SYNC NOW</span>
-              <span class="btn-spinner" aria-hidden="true"></span>
-            </button>
-            <button class="btn btn-outline btn-sm" id="heroDemoBtn" type="button">DEMO</button>
-            <button class="btn btn-outline btn-sm" id="heroReauthBtn" type="button" hidden>RECONNECT</button>
-          </div>
-
-          <div class="auto-row" id="autoRow">
-            <button class="switch" id="autoToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle automatic sync">
-              <span class="switch-thumb"></span>
-            </button>
-            <div class="auto-copy">
-              <span class="auto-title">AUTO-SYNC</span>
-              <span class="auto-sub" id="autoSub">Off — sync when you want</span>
-            </div>
-          </div>
-
-          <div class="auto-row selfheal-row" id="selfHealRow">
-            <button class="switch" id="selfHealToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle self-heal">
-              <span class="switch-thumb"></span>
-            </button>
-            <div class="auto-copy">
-              <span class="auto-title">SELF-HEAL</span>
-              <span class="auto-sub" id="selfHealSub">Off — reconnect manually if the session expires</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="dash-hero-bottom">
-          <div class="hero-account">
-            <span class="avatar" id="heroAvatar">--</span>
-            <div class="hero-account-copy">
-              <span class="hero-account-name" id="heroAccountName">—</span>
-              <span class="hero-account-meta" id="heroAccountMeta">—</span>
-            </div>
-          </div>
-          <p class="hero-stamp" id="heroStamp">Not synced yet</p>
-        </div>
-      </aside>
-
       <div class="dash-main">
         <div class="banner" id="sessionBanner" hidden role="status">
           <span class="banner-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -220,25 +160,85 @@
           <div class="dash-badges" id="dashBadges"></div>
         </header>
 
+        <section class="dash-hero" aria-label="Attendance summary">
+          <div class="dash-hero-top">
+            <p class="eyebrow hero-eyebrow" id="heroEyebrow">CURRENT ATTENDANCE</p>
+            <div class="hero-percent" aria-live="polite">
+              <span id="heroPercent">--</span><span class="pct-sign">%</span>
+            </div>
+            <p class="hero-caption" id="heroCaption">OVERALL — ALL SUBJECTS</p>
+
+            <div class="hero-meter" aria-hidden="true">
+              <span class="hero-meter-fill" id="heroMeterFill"></span>
+              <span class="hero-meter-target" id="heroMeterTarget"></span>
+            </div>
+            <div class="hero-meter-legend">
+              <span id="heroLegendCounts">0 / 0 classes</span>
+              <span id="heroLegendTarget">TARGET 75%</span>
+            </div>
+            <p class="hero-advice" id="heroAdvice">Sync your account to see where you stand.</p>
+          </div>
+
+          <div class="dash-hero-bottom">
+            <div class="hero-account">
+              <span class="avatar" id="heroAvatar">--</span>
+              <div class="hero-account-copy">
+                <span class="hero-account-name" id="heroAccountName">-</span>
+                <span class="hero-account-meta" id="heroAccountMeta">-</span>
+              </div>
+            </div>
+            <p class="hero-stamp" id="heroStamp">Not synced yet</p>
+
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-sm" id="refreshBtn" type="button">
+                <span class="btn-label">SYNC NOW</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+              </button>
+              <button class="btn btn-outline btn-sm" id="heroDemoBtn" type="button">DEMO</button>
+              <button class="btn btn-outline btn-sm" id="heroReauthBtn" type="button" hidden>RECONNECT</button>
+            </div>
+
+            <div class="auto-row" id="autoRow">
+              <button class="switch" id="autoToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle automatic sync">
+                <span class="switch-thumb"></span>
+              </button>
+              <div class="auto-copy">
+                <span class="auto-title">AUTO-SYNC</span>
+                <span class="auto-sub" id="autoSub">Off — sync when you want</span>
+              </div>
+            </div>
+
+            <div class="auto-row selfheal-row" id="selfHealRow">
+              <button class="switch" id="selfHealToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle self-heal">
+                <span class="switch-thumb"></span>
+              </button>
+              <div class="auto-copy">
+                <span class="auto-title">SELF-HEAL</span>
+                <span class="auto-sub" id="selfHealSub">Off — reconnect manually if the session expires</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section class="stat-strip" aria-label="Key numbers">
           <article class="stat">
             <p class="stat-label">ATTENDED</p>
-            <p class="stat-value" id="statAttended">—</p>
+            <p class="stat-value" id="statAttended">-</p>
             <p class="stat-sub" id="statAttendedSub">classes so far</p>
           </article>
           <article class="stat">
             <p class="stat-label">MISSED</p>
-            <p class="stat-value" id="statMissed">—</p>
+            <p class="stat-value" id="statMissed">-</p>
             <p class="stat-sub" id="statMissedSub">keep an eye on this</p>
           </article>
           <article class="stat">
             <p class="stat-label">BELOW TARGET</p>
-            <p class="stat-value" id="statRisk">—</p>
+            <p class="stat-value" id="statRisk">-</p>
             <p class="stat-sub" id="statRiskSub">subjects at risk</p>
           </article>
           <article class="stat">
             <p class="stat-label">CGPA</p>
-            <p class="stat-value" id="statCgpa">—</p>
+            <p class="stat-value" id="statCgpa">-</p>
             <p class="stat-sub" id="statCgpaSub">academic record</p>
           </article>
         </section>
@@ -260,8 +260,8 @@
         </div>
 
         <footer class="dash-foot">
-          <span>AUS Tracker · unofficial companion for Aditya University students</span>
-          <button class="text-link" type="button" data-modal="privacy">HOW YOUR DATA IS HANDLED</button>
+          <span>AUS Tracker — unofficial companion for Aditya University students</span>
+          <button class="text-link" type="button" data-modal="privacy">How your data is handled</button>
         </footer>
       </div>
     </section>
