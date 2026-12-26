@@ -318,12 +318,14 @@
     const style = document.createElement('style');
     style.id = 'ausConnectorStyles';
     style.textContent = `
-      #ausConnectorPill{position:fixed;left:16px;bottom:16px;z-index:165;display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line-strong,#34343c);border-radius:999px;background:var(--bg-card,#121216);color:var(--text-soft,#c8c8d2);font:600 11px/1.2 inherit;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+      body{padding-bottom:68px}
+      #ausConnectorPill{position:fixed;left:16px;bottom:16px;z-index:165;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 12px;border:1px solid var(--line-strong,#34343c);border-radius:999px;background:var(--bg-card,#121216);color:var(--text-soft,#c8c8d2);font:600 11px/1.2 inherit;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+      #ausConnectorPill .aus-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       #ausConnectorPill:focus-visible,#ausConnectorPanel button:focus-visible,#ausConnectorPanel input:focus-visible{outline:2px solid var(--accent,#7173ff);outline-offset:2px}
       #ausConnectorPill .aus-dot{width:8px;height:8px;border-radius:50%;background:var(--warn,#f5a524);flex:none}
       #ausConnectorPill.is-live .aus-dot{background:var(--good,#22c55e)}
       #ausConnectorPill.is-error .aus-dot{background:var(--bad,#f43f5e)}
-      #ausConnectorPanel{position:fixed;left:16px;bottom:62px;z-index:170;width:min(372px,calc(100vw - 24px));box-sizing:border-box;padding:16px;border:1px solid var(--line-strong,#34343c);border-radius:14px;background:var(--bg-card,#121216);color:var(--text,#f4f4f6);box-shadow:0 24px 60px rgba(0,0,0,.5);font:400 13px/1.5 inherit}
+      #ausConnectorPanel{position:fixed;left:16px;bottom:62px;z-index:170;width:min(372px,calc(100vw - 24px));max-height:calc(100vh - 84px);overflow-y:auto;box-sizing:border-box;padding:16px;border:1px solid var(--line-strong,#34343c);border-radius:14px;background:var(--bg-card,#121216);color:var(--text,#f4f4f6);box-shadow:0 24px 60px rgba(0,0,0,.5);font:400 13px/1.5 inherit}
       #ausConnectorPanel[hidden]{display:none}
       #ausConnectorPanel .aus-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
       #ausConnectorPanel .aus-head strong{font-size:14px}
@@ -352,8 +354,34 @@
     panelEls.msg.className = `aus-msg${kind ? ` is-${kind}` : ''}`;
   }
 
+  function updateConnectorCopy() {
+    const note = document.querySelector('#loginForm .login-note > span:last-child');
+    const progress = document.querySelector('#loginForm .progress-sub');
+    const live = state.mode === 'live';
+    if (!live) {
+      if (note) {
+        if (!note.dataset.origHtml) note.dataset.origHtml = note.innerHTML;
+        note.innerHTML = '<strong>Read-only sample.</strong> This GitHub Pages build runs a local demo in your browser. To load real attendance, open the Tracker connector (bottom-left), connect your hosted tracker, then sign in with your roll number and ECAP password.';
+      }
+      if (progress) {
+        if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
+        progress.textContent = 'Opening the sample dashboard…';
+      }
+      return;
+    }
+    if (note) {
+      if (!note.dataset.origHtml) note.dataset.origHtml = note.innerHTML;
+      note.innerHTML = '<strong>Connected to your hosted tracker.</strong> Your ECAP password is used once for this sign-in and never stored. If the hosted server cannot solve Cloudflare Turnstile, run <code>npm run turnstile:arm</code> on your home PC and submit the login within about 4 minutes. Later syncs reuse the saved session without a password.';
+    }
+    if (progress) {
+      if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
+      progress.textContent = 'Signing in through the hosted tracker and reading attendance…';
+    }
+  }
+
   function updateConnectorChrome() {
     if (!panelEls) return;
+    updateConnectorCopy();
     const live = isLiveAuthed();
     panelEls.pill.classList.toggle('is-live', live && !state.authRejected);
     panelEls.pill.classList.toggle('is-error', state.authRejected);

@@ -209,7 +209,7 @@
     }
     const rows = accounts
       .map((a) => {
-        const name = a.name || 'AUS student';
+        const name = App.displayName(a.name) || 'AUS student';
         const last = a.lastAt ? App.formatRelative(a.lastAt) : 'not synced';
         return `<div class="saved-item">
           <button class="saved-open" type="button" data-saved-open="${esc(a.roll)}">

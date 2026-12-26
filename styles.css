@@ -2430,6 +2430,176 @@ svg {
   line-height: 1.5;
   color: var(--muted);
 }
+
+/* Bunk impact: next class / next two classes */
+.bunk-impact {
+  margin-bottom: 14px;
+  padding: 18px clamp(16px, 2vw, 22px) 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+}
+.bi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.bi-head h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.bi-head .card-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.bi-when {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bi-case {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+.bi-case-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.bi-badge {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+.bi-drop {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--bad);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bi-class {
+  min-width: 0;
+}
+.bi-class strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.bi-class span {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bi-math {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+}
+.bi-pct {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.bi-count,
+.bi-need {
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bi-subjects {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.bi-subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+.bi-subject-name {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+.bi-subject-nums {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bi-subject-nums b {
+  color: var(--bad);
+  font-weight: 800;
+}
+.bi-note {
+  margin: 11px 0 0;
+  font-size: 0.69rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+@media (max-width: 680px) {
+  .bi-head {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bi-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .day-card {
   min-width: 0;
   padding: 18px;
@@ -2630,11 +2800,11 @@ svg {
 }
 .schedule-table {
   width: 100%;
-  min-width: 640px;
+  min-width: 700px;
   border-collapse: collapse;
 }
 .schedule-table th {
-  padding: 11px 13px;
+  padding: 11px 9px;
   border-bottom: 1px solid var(--line);
   border-right: 1px solid var(--line);
   background: var(--bg-soft);
@@ -2681,14 +2851,14 @@ svg {
   border-right: 0;
 }
 .schedule-table td {
-  padding: 13px;
+  padding: 11px 9px;
   border-bottom: 1px solid var(--line);
   border-right: 1px solid var(--line);
   font-size: 0.79rem;
   line-height: 1.45;
   color: var(--text-soft);
   vertical-align: top;
-  min-width: 118px;
+  min-width: 92px;
 }
 .schedule-table tr:last-child td {
   border-bottom: 0;
@@ -2718,6 +2888,129 @@ svg {
   font-size: 0.58rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Narrow screens: readable day cards instead of a clipped 8-column table. */
+.tt-mobile {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.ttm-day {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+.ttm-day.is-today {
+  border-color: var(--accent-line, var(--accent));
+  box-shadow: 0 0 0 1px var(--accent-soft, transparent);
+}
+.ttm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+.ttm-head h3 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.ttm-day.is-today .ttm-head h3 {
+  color: var(--accent-bright);
+}
+.ttm-today {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.ttm-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.ttm-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--line);
+}
+.ttm-row:last-child {
+  border-bottom: 0;
+}
+.ttm-time {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: var(--font-mono);
+  line-height: 1.2;
+}
+.ttm-time strong {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.ttm-time em {
+  font-style: normal;
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+.ttm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ttm-body strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ttm-body span {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ttm-body .ttm-faculty {
+  color: var(--text-soft);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.58rem;
+}
+.ttm-empty {
+  margin: 0;
+  padding: 12px 13px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .table-wrap {
+    display: none;
+  }
+  .tt-mobile {
+    display: flex;
+  }
 }
 
 /* ==========================================================================

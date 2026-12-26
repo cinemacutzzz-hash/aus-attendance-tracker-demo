@@ -240,7 +240,7 @@
       if (removeBtn) {
         const roll = removeBtn.getAttribute('data-saved-remove');
         const account = state.accounts.find((a) => a.roll === roll);
-        App.openRemoveModal(roll, account && account.name ? `${account.name} (${roll})` : roll);
+        App.openRemoveModal(roll, account && account.name ? `${App.displayName(account.name)} (${roll})` : roll);
         return;
       }
       const openBtn = event.target.closest('[data-saved-open]');

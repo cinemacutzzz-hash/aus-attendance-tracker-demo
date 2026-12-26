@@ -136,6 +136,92 @@
   };
 
   // ---------------------------------------------------------------------
+  // Bunk impact (next class / next two classes)
+  // ---------------------------------------------------------------------
+  App.bunkImpactHtml = (snapshot) => {
+    const bi = snapshot && snapshot.bunkImpact;
+    if (!bi || !bi.available || !Array.isArray(bi.scenarios) || !bi.scenarios.length) return '';
+    const t = bi.target;
+    const signed = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n === 0) return '0';
+      return `${n > 0 ? '−' : '+'}${App.fmtNum(Math.abs(n))}`;
+    };
+    const needLine = (sc) => {
+      const b = sc.before || {};
+      const a = sc.after || {};
+      if (b.mustAttend == null || a.mustAttend == null) return '';
+      if (b.mustAttend === 0 && a.mustAttend === 0) {
+        return `Still above ${t}% · spare skips ${b.canSkip == null ? '—' : b.canSkip} → ${a.canSkip == null ? '—' : a.canSkip}`;
+      }
+      return `Classes to attend for ${t}%: ${b.mustAttend} → ${a.mustAttend}`;
+    };
+    const cases = bi.scenarios
+      .map((sc) => {
+        const classes = Array.isArray(sc.classes) ? sc.classes : [];
+        const first = classes[0] || {};
+        const second = classes[1];
+        const title =
+          sc.count === 1
+            ? `${first.dayShort || ''} ${first.start || ''} · ${first.name || 'Class'}`.trim()
+            : `${first.dayShort || ''} ${first.start || ''} ${first.name || 'Class'}${second ? ` + ${second.dayShort || ''} ${second.start || ''} ${second.name || 'Class'}` : ''}`.trim();
+        const meta =
+          sc.count === 1
+            ? [first.code, first.time, first.room, first.type].filter(Boolean).join(' · ')
+            : `Next ${sc.count} classes on your timetable`;
+        const before = sc.before || {};
+        const after = sc.after || {};
+        const drop = Number(sc.drop) || 0;
+        const subjectRows = (Array.isArray(sc.subjects) ? sc.subjects : [])
+          .map((s) => {
+            const sb = s.before || {};
+            const sa = s.after || {};
+            let extra = '';
+            if (sb.mustAttend != null && sa.mustAttend != null) {
+              const delta = sa.mustAttend - sb.mustAttend;
+              if (delta > 0) extra = ` · attend +${delta} for ${t}%`;
+              else if (delta === 0 && sb.canSkip != null && sa.canSkip != null && sa.canSkip < sb.canSkip) {
+                extra = ` · spare skips ${sb.canSkip} → ${sa.canSkip}`;
+              }
+            }
+            return `<div class="bi-subject">
+              <span class="bi-subject-name">${esc(s.name || s.subject || s.code || 'Subject')}</span>
+              <span class="bi-subject-nums">${esc(App.fmtPct(sb.percentage))} → ${esc(App.fmtPct(sa.percentage))} <b>(${esc(signed(s.drop))} pp)</b>${esc(extra)}</span>
+            </div>`;
+          })
+          .join('');
+        return `<div class="bi-case" data-count="${esc(sc.count)}">
+          <div class="bi-case-head">
+            <span class="bi-badge">${sc.count === 1 ? 'BUNK 1 CLASS' : 'BUNK 2 CLASSES'}</span>
+            <span class="bi-drop">${drop > 0 ? `−${esc(App.fmtNum(drop))} pp` : '0 pp'}</span>
+          </div>
+          <div class="bi-class">
+            <strong>${esc(title)}</strong>
+            <span>${esc(meta)}</span>
+          </div>
+          <div class="bi-math">
+            <span class="bi-pct">${esc(App.fmtPct(before.percentage))} → ${esc(App.fmtPct(after.percentage))}</span>
+            <span class="bi-count">${esc(before.attended)} / ${esc(before.held)} → ${esc(after.attended)} / ${esc(after.held)} attended</span>
+            ${needLine(sc) ? `<span class="bi-need">${esc(needLine(sc))}</span>` : ''}
+          </div>
+          ${subjectRows ? `<div class="bi-subjects">${subjectRows}</div>` : ''}
+        </div>`;
+      })
+      .join('');
+    return `<article class="info-card bunk-impact" id="bunkImpactCard">
+      <div class="bi-head">
+        <div>
+          <h3>If you bunk the next class</h3>
+          <p class="card-sub">What each class you skip does to your attendance, starting with the next one on your timetable.</p>
+        </div>
+        <span class="bi-when">${esc(bi.nowTime || '')} IST</span>
+      </div>
+      <div class="bi-grid">${cases}</div>
+      <p class="bi-note">Assumes the class is held and you are marked absent. A bunk adds to held without changing attended, so your percentage drops immediately.</p>
+    </article>`;
+  };
+
+  // ---------------------------------------------------------------------
   // Overview panel
   // ---------------------------------------------------------------------
   App.overviewHtml = (snapshot, summary) => {
@@ -167,6 +253,7 @@
     return `
       ${App.calcHtml(summary)}
       ${App.todayBriefHtml(snapshot)}
+      ${App.bunkImpactHtml(snapshot)}
       <div class="overview-grid">
         <article class="info-card">
           <h3>Below target</h3>
@@ -297,18 +384,27 @@
     if (view.source === 'portal') return 'From the portal’s attendance report for this date.';
     if (view.source === 'tracked') {
       if (view.partial && view.baselineTime) {
-        return `Calculated from the change since the first sync today at ${view.baselineTime} IST — a class that had already started then is only marked when later classes do not use up the change.`;
+        const when = view.isToday ? 'today' : 'this day';
+        return `Calculated from the change since the first sync ${when} at ${view.baselineTime} IST — a class that had already started then is only marked when later classes do not use up the change.`;
       }
       return 'Calculated from your timetable and the attendance change since the last sync before this day.';
     }
     if (view.dataReason === 'no-baseline') {
+      if (!view.isToday) {
+        if (view.baselineTime) {
+          return `The first sync landed at ${view.baselineTime} IST on ${view.dayName || 'this day'}, after its classes had already started, so they cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.`;
+        }
+        return 'No sync was saved before this day began, so its classes cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.';
+      }
       if (view.baselineTime) {
-        return `First sync for this day was at ${view.baselineTime} IST. Sync again after classes so the change can be split into PRESENT / ABSENT.`;
+        return `First sync for today was at ${view.baselineTime} IST. Sync again after classes so the change can be split into PRESENT / ABSENT.`;
       }
       return 'No earlier sync exists before this day, so the portal’s cumulative totals cannot be split into individual classes yet.';
     }
     if (view.dataReason === 'no-sync-yet') {
-      return 'No sync has been recorded for this day yet. Sync again after classes are marked.';
+      return view.isToday
+        ? 'No sync has been recorded for today yet. Sync again after classes are marked.'
+        : 'No sync was recorded during this day, so its classes cannot be split into PRESENT / ABSENT.';
     }
     return 'No attendance change has been recorded for this day yet.';
   }
@@ -608,7 +704,7 @@
         ? { period: Number(p.period) || i + 1, label: p.label || `P${i + 1}`, time: p.time || '' }
         : { period: i + 1, label: String(p || `P${i + 1}`), time: '' }
     );
-    const today = App.localDayName();
+    const today = (snapshot.todayView && snapshot.todayView.dayName) || App.localDayName();
     const maxPeriod = Math.max(
       periods.length ? Math.max(...periods.map((p) => p.period)) : 0,
       ...days.map((d) => Math.max(0, ...d.classes.map((c, i) => (c && typeof c === 'object' ? Number(c.period) || i + 1 : i + 1))))
@@ -646,9 +742,90 @@
         return `<tr><td class="day-cell">${esc(d.day)}${isToday ? ' · TODAY' : ''}</td>${cells}</tr>`;
       })
       .join('');
+    const clock = (value) => {
+      if (value == null || value === '') return '';
+      const n = Number(value);
+      if (Number.isFinite(n)) return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(Math.round(n) % 60).padStart(2, '0')}`;
+      return String(value).trim();
+    };
+    const periodInfo = (i) => {
+      const p = periods.find((x) => x.period === i);
+      return p || { period: i, label: `P${i}`, time: '' };
+    };
+    // Narrow screens cannot fit an 8-column table; show readable day cards
+    // instead of clipping P6/P7 behind a hidden horizontal scroll.
+    const mobileDays = days
+      .map((d) => {
+        const isToday = String(d.day || '').toLowerCase() === today.toLowerCase();
+        const items = [];
+        d.classes.forEach((raw, i) => {
+          if (raw == null) return;
+          const period = raw && typeof raw === 'object' ? Number(raw.period) || i + 1 : i + 1;
+          const p = periodInfo(period);
+          if (raw && typeof raw === 'object') {
+            const name = raw.name || raw.subject || raw.shortName || raw.code || 'Class';
+            if (!name) return;
+            const range = raw.time || [clock(raw.start), clock(raw.end)].filter(Boolean).join(' – ');
+            const dash = range.split(/\s*[–—-]\s*/);
+            const start = clock(raw.start) || dash[0] || '';
+            const end = clock(raw.end) || dash[1] || '';
+            const meta = [raw.code, raw.type, raw.room].filter(Boolean).join(' · ');
+            items.push({
+              label: p.label || `P${period}`,
+              time: p.time || '',
+              start,
+              end,
+              name,
+              meta,
+              faculty: App.displayName(raw.faculty),
+              title: [raw.subject || raw.name, range, raw.room, raw.faculty].filter(Boolean).join(' · '),
+            });
+            return;
+          }
+          const text = String(raw).trim();
+          if (!text || /^[-–—]+$/.test(text) || /^(break|lunch|recess)$/i.test(text)) return;
+          const dash = String(p.time || '').split(/\s*[–—-]\s*/);
+          items.push({
+            label: p.label || `P${period}`,
+            time: p.time || '',
+            start: dash[0] || '',
+            end: dash[1] || '',
+            name: text,
+            meta: '',
+            faculty: '',
+            title: [text, p.time].filter(Boolean).join(' · '),
+          });
+        });
+        const body = items.length
+          ? items
+              .map(
+                (it) => `<div class="ttm-row" title="${esc(it.title)}">
+                  <div class="ttm-time">
+                    <strong>${esc(it.start || it.label)}</strong>
+                    ${it.end ? `<em>${esc(it.end)}</em>` : it.start ? `<em>${esc(it.label)}</em>` : ''}
+                  </div>
+                  <div class="ttm-body">
+                    <strong>${esc(it.name)}</strong>
+                    ${it.meta ? `<span>${esc(it.meta)}</span>` : ''}
+                    ${it.faculty ? `<span class="ttm-faculty">${esc(it.faculty)}</span>` : ''}
+                  </div>
+                </div>`
+              )
+              .join('')
+          : '<p class="ttm-empty">No classes scheduled.</p>';
+        return `<section class="ttm-day${isToday ? ' is-today' : ''}">
+          <header class="ttm-head">
+            <h3>${esc(d.day || 'Day')}</h3>
+            ${isToday ? '<span class="ttm-today">TODAY</span>' : ''}
+            <span class="ttm-count">${items.length} class${items.length === 1 ? '' : 'es'}</span>
+          </header>
+          <div class="ttm-rows">${body}</div>
+        </section>`;
+      })
+      .join('');
     const note = snapshot.demo
       ? 'Sample weekly timetable for the demo.'
-      : 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover a class for the full name, time, room and faculty.';
+      : 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover or tap a class for the full name, time, room and faculty.';
     return `
       <div class="block-head">
         <h2 class="block-title">Weekly timetable</h2>
@@ -660,6 +837,7 @@
           <tbody>${rows}</tbody>
         </table>
       </div>
+      <div class="tt-mobile" aria-label="Weekly timetable by day">${mobileDays}</div>
       <p class="today-note">${icon('calendar')}<span>${esc(note)}</span></p>`;
   };
 

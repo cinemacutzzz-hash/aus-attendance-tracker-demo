@@ -130,7 +130,7 @@
 
     const p = snap.profile || {};
     e.heroAvatar.textContent = App.initials(p.name, snap.demo ? p.rollNumber : state.roll);
-    e.heroAccountName.textContent = p.name || (snap.demo ? 'Demo student' : 'AUS student');
+    e.heroAccountName.textContent = App.displayName(p.name) || (snap.demo ? 'Demo student' : 'AUS student');
     const metaParts = [];
     if (snap.demo) metaParts.push(`Demo roll ${p.rollNumber || '—'}`);
     else metaParts.push(state.roll || p.rollNumber || '—');
@@ -157,10 +157,11 @@
 
   function renderHead(snap, summary) {
     const e = els();
-    e.dashDateEyebrow.textContent = App.formatLongDate(new Date()).toUpperCase() || 'DASHBOARD';
+    const istDate = snap.todayView && snap.todayView.date;
+    e.dashDateEyebrow.textContent = (App.formatLongDate(istDate || new Date()) || '').toUpperCase() || 'DASHBOARD';
     const p = snap.profile || {};
-    const first = String(p.name || '').trim().split(/\s+/)[0];
-    const hour = new Date().getHours();
+    const first = App.displayName(p.name).split(/\s+/)[0] || '';
+    const hour = App.istHour();
     const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     e.dashGreeting.textContent = first ? `${greet}, ${first}` : greet;
     const meta = [];
