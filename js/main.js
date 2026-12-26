@@ -65,9 +65,17 @@
   }
 
   function notifyExpired(roll) {
-    if (state._expiredNotified === roll) return;
-    state._expiredNotified = roll;
-    App.toast('warn', 'Auto-sync paused', 'The AUS portal session expired. Use Reconnect to sign in again.');
+    const reason = (state.scheduler && state.scheduler.reason) || 'session_expired';
+    const key = `${roll}:${reason}`;
+    if (state._expiredNotified === key) return;
+    state._expiredNotified = key;
+    if (reason === 'awaiting_turnstile') {
+      App.toast('warn', 'Waiting for a Turnstile token', 'Run npm run turnstile:arm on your home PC — the tracker will sign back in by itself.');
+    } else if (reason === 'invalid_credentials') {
+      App.toast('warn', 'Saved password rejected', 'Re-enter your ECAP password to turn self-heal back on.');
+    } else {
+      App.toast('warn', 'Auto-sync paused', 'The AUS portal session expired. Use Reconnect to sign in again.');
+    }
   }
 
   async function handleServerEvent(msg) {
@@ -77,8 +85,11 @@
         if (state.view !== 'dashboard' || state.isDemo || App.isBusy() || state.modalOpen) return;
         if (msg.roll && msg.roll !== state.roll) return;
         const code = msg.error && msg.error.code;
-        if (code === 'SESSION_EXPIRED') {
-          state.scheduler = { ...(state.scheduler || {}), active: false, reason: 'session_expired', roll: msg.roll || state.roll, nextRunAt: null, running: false };
+        if (code === 'SESSION_EXPIRED' || code === 'TURNSTILE_TIMEOUT' || code === 'INVALID_CREDENTIALS') {
+          // Self-heal failed: reflect the paused state right away (the
+          // scheduler event that follows carries the final reason).
+          const reason = code === 'TURNSTILE_TIMEOUT' ? 'awaiting_turnstile' : code === 'INVALID_CREDENTIALS' ? 'invalid_credentials' : 'session_expired';
+          state.scheduler = { ...(state.scheduler || {}), active: false, reason, roll: msg.roll || state.roll, nextRunAt: null, running: false };
           App.renderSchedulerUI();
           notifyExpired(msg.roll || state.roll);
         } else if (msg.error) {
@@ -115,10 +126,22 @@
     if (msg.type === 'scheduler') {
       state.scheduler = msg.scheduler || {};
       if (state.scheduler.active) state._expiredNotified = null;
-      if (state.scheduler.reason === 'session_expired' && state.scheduler.roll && state.scheduler.roll === state.roll && !state.isDemo) {
+      if (
+        ['session_expired', 'awaiting_turnstile', 'invalid_credentials'].includes(state.scheduler.reason) &&
+        state.scheduler.roll &&
+        state.scheduler.roll === state.roll &&
+        !state.isDemo
+      ) {
         notifyExpired(state.scheduler.roll);
       }
       rerenderFromBackground();
+      return;
+    }
+
+    if (msg.type === 'selfheal') {
+      if (msg.roll && state.roll && msg.roll !== state.roll) return;
+      if (msg.selfHeal) state.selfHeal = msg.selfHeal;
+      if (state.view === 'dashboard') App.renderSchedulerUI();
       return;
     }
 
@@ -294,6 +317,7 @@
     e.refreshBtn.addEventListener('click', () => App.refreshNow());
     e.heroDemoBtn.addEventListener('click', (event) => App.runDemo(event.currentTarget));
     e.autoToggle.addEventListener('click', () => App.toggleAuto());
+    if (e.selfHealToggle) e.selfHealToggle.addEventListener('click', () => App.toggleSelfHeal());
 
     const openReauth = () => {
       const now = Date.now();

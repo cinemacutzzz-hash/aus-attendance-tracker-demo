@@ -19,6 +19,7 @@
     state.accounts = Array.isArray(res.accounts) ? res.accounts : [];
     state.settings = res.settings || state.settings || { target: 75 };
     state.scheduler = res.scheduler || {};
+    state.selfHeal = res.selfHeal || { enabled: false, credentialStored: false, sessionStored: false };
     state.chrome = res.chrome || null;
     state.snapshot = res.snapshot || null;
     // Light polls omit history; keep the last full history in that case.
@@ -30,6 +31,7 @@
   function applySyncPayload(data, { demo = false } = {}) {
     if (data.settings) state.settings = data.settings;
     if (data.scheduler) state.scheduler = data.scheduler;
+    if (data.selfHeal) state.selfHeal = data.selfHeal;
     if (data.snapshot) {
       state.snapshot = data.snapshot;
       state.history = Array.isArray(data.history) ? data.history : [];
@@ -48,10 +50,14 @@
     e.topAccount.hidden = !show;
     if (show) {
       const p = state.snapshot.profile || {};
-      e.topAccountName.textContent = state.isDemo
-        ? 'DEMO MODE'
-        : state.roll || p.rollNumber || 'AUS ACCOUNT';
+      // Demo mode already shows a demo badge in the greeting; the top bar only
+      // needs the exit button, not a second "DEMO MODE" label.
+      e.topAccountName.textContent = state.isDemo ? '' : state.roll || p.rollNumber || 'AUS ACCOUNT';
+      e.topAccountName.hidden = state.isDemo;
+    } else {
+      e.topAccountName.hidden = false;
     }
+    if (e.switchBtn) e.switchBtn.textContent = state.isDemo && show ? 'EXIT DEMO' : 'SWITCH';
   };
 
   App.showLogin = function showLogin() {
@@ -119,7 +125,7 @@
     e.heroAdvice.className = `hero-advice st-${has ? o.status : 'neutral'}`;
     e.heroMeterFill.style.width = `${has ? Math.max(0, Math.min(100, o.percentage)) : 0}%`;
     e.heroMeterTarget.style.left = `${summary.target}%`;
-    e.heroLegendCounts.textContent = has ? `${o.attended} / ${o.held} classes attended` : 'Attendance report pending';
+    e.heroLegendCounts.textContent = has ? `${o.attended} / ${o.held} attended` : 'Attendance report pending';
     e.heroLegendTarget.textContent = `TARGET ${summary.target}%`;
 
     App.prepareButton(e.refreshBtn);
@@ -131,13 +137,28 @@
     const p = snap.profile || {};
     e.heroAvatar.textContent = App.initials(p.name, snap.demo ? p.rollNumber : state.roll);
     e.heroAccountName.textContent = App.displayName(p.name) || (snap.demo ? 'Demo student' : 'AUS student');
-    const metaParts = [];
-    if (snap.demo) metaParts.push(`Demo roll ${p.rollNumber || '—'}`);
-    else metaParts.push(state.roll || p.rollNumber || '—');
-    if (p.branch || p.course) metaParts.push(p.branch || p.course);
-    if (p.semester) metaParts.push(p.semester);
-    e.heroAccountMeta.textContent = metaParts.join(' · ');
-    e.heroAccountMeta.title = metaParts.join(' · ');
+    const shortBranch = (value) => {
+      const text = String(value || '').trim();
+      if (!text) return '';
+      return text
+        .replace(/Computer Science\s*(?:&|and)\s*Engineering/gi, 'CSE')
+        .replace(/Electronics\s*(?:&|and)\s*Communication Engineering/gi, 'ECE')
+        .replace(/Electrical\s*(?:&|and)\s*Electronics Engineering/gi, 'EEE')
+        .replace(/Artificial Intelligence\s*(?:&|and)\s*Machine Learning/gi, 'AI & ML')
+        .replace(/Artificial Intelligence\s*(?:&|and)\s*Data Science/gi, 'AI & DS')
+        .replace(/Mechanical Engineering/gi, 'Mechanical')
+        .replace(/Civil Engineering/gi, 'Civil')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+    // Sidebar keeps only branch + semester; roll, demo label and degree are
+    // already in the main greeting header.
+    const sidebarParts = [];
+    const sidebarBranch = shortBranch(p.branch);
+    if (sidebarBranch) sidebarParts.push(sidebarBranch);
+    if (p.semester) sidebarParts.push(p.semester);
+    e.heroAccountMeta.textContent = sidebarParts.join(' · ') || 'AUS student';
+    e.heroAccountMeta.title = [p.course, p.branch, p.semester].filter(Boolean).join(' · ');
 
     const sourceLabel = snap.demo
       ? 'DEMO DATA'
@@ -164,12 +185,27 @@
     const hour = App.istHour();
     const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     e.dashGreeting.textContent = first ? `${greet}, ${first}` : greet;
+    const shortBranch = (value) =>
+      String(value || '')
+        .trim()
+        .replace(/Computer Science\s*(?:&|and)\s*Engineering/gi, 'CSE')
+        .replace(/Electronics\s*(?:&|and)\s*Communication Engineering/gi, 'ECE')
+        .replace(/Electrical\s*(?:&|and)\s*Electronics Engineering/gi, 'EEE')
+        .replace(/Artificial Intelligence\s*(?:&|and)\s*Machine Learning/gi, 'AI & ML')
+        .replace(/Artificial Intelligence\s*(?:&|and)\s*Data Science/gi, 'AI & DS')
+        .replace(/Mechanical Engineering/gi, 'Mechanical')
+        .replace(/Civil Engineering/gi, 'Civil')
+        .replace(/\s+/g, ' ')
+        .trim();
     const meta = [];
     if (state.isDemo) meta.push(`Demo roll ${p.rollNumber || '—'}`);
     else if (state.roll || p.rollNumber) meta.push(state.roll || p.rollNumber);
-    if (p.course || p.branch) meta.push([p.course, p.branch].filter(Boolean).join(' · '));
+    if (p.course) meta.push(p.course);
+    const branchText = shortBranch(p.branch);
+    if (branchText) meta.push(branchText);
     if (p.semester) meta.push(p.semester);
     e.dashMeta.innerHTML = meta.map((m) => `<span>${esc(m)}</span>`).join('<span class="sep">/</span>');
+    e.dashMeta.title = [p.rollNumber, p.course, p.branch, p.semester].filter(Boolean).join(' · ');
 
     const badges = [];
     if (snap.demo) {
@@ -344,7 +380,14 @@
   App.isSessionExpired = function isSessionExpired() {
     const sched = state.scheduler || {};
     if (state.isDemo) return false;
-    if (sched.reason !== 'session_expired') return false;
+    if (!['session_expired', 'awaiting_turnstile', 'invalid_credentials'].includes(sched.reason)) return false;
+    return !sched.roll || sched.roll === state.roll;
+  };
+
+  App.isAwaitingTurnstile = function isAwaitingTurnstile() {
+    const sched = state.scheduler || {};
+    if (state.isDemo) return false;
+    if (sched.reason !== 'awaiting_turnstile') return false;
     return !sched.roll || sched.roll === state.roll;
   };
 
@@ -354,6 +397,13 @@
     const sched = state.scheduler || {};
     const activeHere = Boolean(sched.active && sched.roll === state.roll && !state.isDemo);
     const expired = App.isSessionExpired();
+    const awaiting = App.isAwaitingTurnstile();
+    const selfHealOn = Boolean(state.selfHeal && state.selfHeal.enabled && !state.isDemo);
+    const hasCredential = Boolean(state.selfHeal && state.selfHeal.credentialStored && !state.isDemo);
+    // Demo mode has no live scheduler or credential — hide both rows instead
+    // of leaving two dead switches on the summary card.
+    if (e.autoRow) e.autoRow.hidden = state.isDemo;
+    if (e.selfHealRow) e.selfHealRow.hidden = state.isDemo || !hasCredential;
     e.autoToggle.setAttribute('aria-checked', activeHere ? 'true' : 'false');
     e.autoToggle.disabled = state.isDemo || !state.snapshot || Boolean(state.busy);
     e.autoToggle.setAttribute('aria-label', activeHere ? 'Turn automatic sync off' : 'Turn automatic sync on');
@@ -368,20 +418,83 @@
         else if (sched.nextKind === 'interval') sub = `After every class · next check ${when}`;
         else sub = `Every ${sched.intervalHours}h · next ${when}`;
       } else sub = `After every class while the tracker runs (fallback ${sched.intervalHours}h)`;
+      if (selfHealOn) sub += ' · self-heal on';
     } else if (sched.active && sched.roll && sched.roll !== state.roll) {
       sub = `On for ${sched.roll} — turn on to switch to this account`;
     } else if (expired) {
-      sub = 'Paused — portal session expired';
+      sub = awaiting ? 'Paused — waiting for a Turnstile token' : 'Paused — portal session expired';
     }
     e.autoSub.textContent = sub;
+
+    if (e.selfHealToggle) {
+      const canToggle = Boolean(state.snapshot) && !state.isDemo && !state.busy;
+      const checked = selfHealOn && hasCredential;
+      e.selfHealToggle.setAttribute('aria-checked', checked ? 'true' : 'false');
+      e.selfHealToggle.disabled = !canToggle;
+      e.selfHealToggle.setAttribute('aria-label', checked ? 'Turn self-heal off and delete saved password' : 'Turn self-heal on');
+      if (e.selfHealSub) {
+        let help = 'Off — sign in once with Self-heal ticked';
+        if (checked) {
+          help = sched.lastSelfHealAt
+            ? `On — last automatic sign-in ${App.formatRelative(sched.lastSelfHealAt)}`
+            : 'On — reconnects expired sessions automatically';
+        } else if (hasCredential) {
+          help = 'Paused — turn off to delete the saved password';
+        }
+        e.selfHealSub.textContent = help;
+      }
+    }
 
     e.sessionBanner.hidden = !expired;
     e.heroReauthBtn.hidden = !expired;
     if (expired) {
       const who = sched.roll || state.roll || 'this account';
-      e.sessionBannerText.textContent = `The AUS portal session for ${who} expired, so automatic checks are paused. Sign in once more to resume.`;
+      if (e.sessionBannerTitle) {
+        e.sessionBannerTitle.textContent = awaiting
+          ? 'Waiting for a Turnstile token'
+          : 'Auto-sync is paused';
+      }
+      if (awaiting) {
+        e.sessionBannerText.textContent = `The AUS portal session for ${who} expired. A saved password is ready — run "npm run turnstile:arm" on your home PC and the tracker will sign back in and resume by itself.`;
+      } else {
+        e.sessionBannerText.textContent = sched.reason === 'invalid_credentials'
+          ? `The saved ECAP password for ${who} was rejected. Re-enter it to turn self-heal back on.`
+          : `The AUS portal session for ${who} expired, so automatic checks are paused. ${selfHealOn ? 'Self-heal will retry on the next check.' : 'Sign in once more (or turn Self-heal on) to resume.'}`;
+      }
+      e.heroReauthBtn.textContent = awaiting ? 'WAITING FOR TOKEN' : sched.reason === 'invalid_credentials' ? 'UPDATE PASSWORD' : 'RECONNECT';
     }
   };
+
+  async function toggleSelfHeal() {
+    if (App.isBusy() || state.isDemo || !state.snapshot) return;
+    const turnOn = !(state.selfHeal && state.selfHeal.enabled);
+    state.busy = 'selfheal';
+    App.renderConn();
+    App.renderSchedulerUI();
+    try {
+      const data = await App.api('/api/self-heal', {
+        method: 'POST',
+        body: { rollNumber: state.roll, enabled: turnOn },
+      });
+      if (data.selfHeal) state.selfHeal = data.selfHeal;
+      if (data.scheduler) state.scheduler = data.scheduler;
+      App.renderDashboard();
+      App.toast(
+        turnOn ? 'success' : 'info',
+        turnOn ? 'Self-heal on' : 'Self-heal off',
+        turnOn
+          ? 'If the ECAP session expires, the tracker will sign back in automatically.'
+          : 'The saved ECAP password was removed. Reconnect manually if the session expires.'
+      );
+    } catch (err) {
+      App.toastApiError(err, 'Could not update self-heal');
+    } finally {
+      state.busy = null;
+      App.renderConn();
+      App.renderSchedulerUI();
+    }
+  }
+  App.toggleSelfHeal = toggleSelfHeal;
 
   async function toggleAuto() {
     if (App.isBusy() || state.isDemo || !state.snapshot) return;
@@ -583,12 +696,16 @@
     const roll = App.normalizeRoll(e.loginRoll.value);
     e.loginRoll.value = roll;
     const pass = e.loginPass.value;
+    const remember = Boolean(e.loginRemember && e.loginRemember.checked);
     if (!validateLoginForm(roll)) return;
 
     App.hideLoginError();
     startLoginBusy(Boolean(pass));
     try {
-      const data = await App.api('/api/sync', { method: 'POST', body: { rollNumber: roll, password: pass } });
+      const data = await App.api('/api/sync', {
+        method: 'POST',
+        body: { rollNumber: roll, password: pass, ...(pass ? { remember } : {}) },
+      });
       stopLoginBusy();
       applySyncPayload(data, { demo: false });
       await App.refreshAccounts();
@@ -680,7 +797,7 @@
         }
       }
     } catch (err) {
-      if (!demo && err.code === 'SESSION_EXPIRED') reauthError = err;
+      if (!demo && ['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(err.code)) reauthError = err;
       else App.toastApiError(err, 'Sync failed');
     } finally {
       state.busy = null;
@@ -707,6 +824,13 @@
           <span>ECAP PASSWORD FOR ${esc(String(roll).toUpperCase())}</span>
           <input id="reauthPass" type="password" autocomplete="current-password" maxlength="128" placeholder="Your ECAP password">
         </label>
+        <label class="remember-row remember-row-modal" for="reauthRemember">
+          <input id="reauthRemember" type="checkbox">
+          <span class="remember-copy">
+            <strong>Turn on Self-heal</strong>
+            <small>Save the password encrypted on the tracker (optional) so future expired sessions reconnect on their own.</small>
+          </span>
+        </label>
         <p class="modal-error" id="reauthErr" hidden></p>`,
       actions: [
         { label: 'CANCEL', variant: 'outline', onClick: () => App.closeModal() },
@@ -732,7 +856,12 @@
             App.setButtonLoading(btn, true);
             if (errEl) errEl.hidden = true;
             try {
-              const data = await App.api('/api/refresh', { method: 'POST', body: { rollNumber: state.roll, password: pass } });
+              const rememberEl = $('#reauthRemember', els().modal);
+              const remember = Boolean(rememberEl && rememberEl.checked);
+              const data = await App.api('/api/refresh', {
+                method: 'POST',
+                body: { rollNumber: state.roll, password: pass, remember },
+              });
               applySyncPayload(data, { demo: false });
               await App.refreshAccounts();
               App.closeModal();

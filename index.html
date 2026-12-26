@@ -59,25 +59,19 @@
           <h1 class="monogram" id="loginHeading">AUS<span class="monogram-dot" aria-hidden="true">.</span></h1>
           <p class="brand-line">One quiet place for your Aditya University attendance. Live ECAP data, target planning and every class that matters.</p>
           <nav class="brand-links" aria-label="About this app">
-            <button class="brand-link" type="button" data-modal="about">ABOUT <span class="chip-new">NEW</span></button>
-            <span class="brand-sep" aria-hidden="true">|</span>
-            <button class="brand-link" type="button" data-modal="privacy">PRIVACY <span class="chip-new">NEW</span></button>
+            <button class="brand-link" type="button" data-modal="about">ABOUT</button>
+            <span class="brand-sep" aria-hidden="true">·</span>
+            <button class="brand-link" type="button" data-modal="privacy">PRIVACY</button>
           </nav>
         </div>
         <p class="login-footnote">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-          AUS campus · ECAP sync · password never stored
+          AUS campus · ECAP sync · self-heal is opt-in
         </p>
       </aside>
 
       <div class="login-panel">
-        <p class="panel-eyebrow">QUICK ACCESS</p>
-
-        <div class="campus-tabs" role="tablist" aria-label="Campus">
-          <button class="campus-tab is-active" type="button" role="tab" aria-selected="true" data-campus="AUS">AUS</button>
-          <button class="campus-tab" type="button" role="tab" aria-selected="false" disabled title="AEC support is coming soon">AEC <span class="soon">SOON</span></button>
-          <button class="campus-tab" type="button" role="tab" aria-selected="false" disabled title="ACET support is coming soon">ACET <span class="soon">SOON</span></button>
-        </div>
+        <p class="panel-eyebrow">CONNECT YOUR ACCOUNT</p>
 
         <form id="loginForm" novalidate autocomplete="on">
           <div class="field-row">
@@ -101,8 +95,16 @@
             <span class="note-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 8.3 7.5 9.6 4.4-1.3 7.5-5.2 7.5-9.6V6L12 3Z"/><path d="m9 12 2.1 2.1L15.2 10"/></svg>
             </span>
-            <span><strong>Set it and forget it.</strong> Cloudflare Turnstile is solved automatically in a private browser window on this computer. Already signed in there? Leave the password blank and connect with just your roll number. Otherwise the password is used once for this sync and never written to disk.</span>
+            <span><strong>Password is optional.</strong> Leave it blank if the helper browser is already signed in. Enter it to sync now, or turn on Self-heal below.</span>
           </div>
+
+          <label class="remember-row" for="loginRemember">
+            <input id="loginRemember" type="checkbox">
+            <span class="remember-copy">
+              <strong>Turn on Self-heal</strong>
+              <small>Save the password encrypted on the tracker (optional) so an expired session can sign in and sync again on its own.</small>
+            </span>
+          </label>
 
           <div class="login-error" id="loginError" role="alert" hidden>
             <strong id="loginErrorTitle">Could not connect</strong>
@@ -111,9 +113,9 @@
           </div>
 
           <div class="login-actions">
-            <button class="btn btn-outline" id="demoBtn" type="button">TEMP LOGIN · DEMO</button>
+            <button class="btn btn-outline" id="demoBtn" type="button">TRY DEMO</button>
             <button class="btn btn-primary" id="loginBtn" type="submit">
-              <span class="btn-label">SAVE &amp; CONNECT</span>
+              <span class="btn-label">CONNECT</span>
               <span class="btn-spinner" aria-hidden="true"></span>
             </button>
           </div>
@@ -173,6 +175,16 @@
               <span class="auto-sub" id="autoSub">Off — sync when you want</span>
             </div>
           </div>
+
+          <div class="auto-row selfheal-row" id="selfHealRow">
+            <button class="switch" id="selfHealToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle self-heal">
+              <span class="switch-thumb"></span>
+            </button>
+            <div class="auto-copy">
+              <span class="auto-title">SELF-HEAL</span>
+              <span class="auto-sub" id="selfHealSub">Off — reconnect manually if the session expires</span>
+            </div>
+          </div>
         </div>
 
         <div class="dash-hero-bottom">
@@ -190,7 +202,7 @@
       <div class="dash-main">
         <div class="banner" id="sessionBanner" hidden role="status">
           <span class="banner-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-          <div class="banner-copy"><strong>Auto-sync is paused</strong><span id="sessionBannerText">Your portal session expired. Sync now to sign in again.</span></div>
+          <div class="banner-copy"><strong id="sessionBannerTitle">Auto-sync is paused</strong><span id="sessionBannerText">Your portal session expired. Sync now to sign in again.</span></div>
           <button class="btn btn-outline btn-xs" id="sessionReauthBtn" type="button">RECONNECT</button>
         </div>
 

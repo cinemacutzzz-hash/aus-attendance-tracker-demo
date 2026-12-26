@@ -46,7 +46,13 @@
       refreshBtn: byId('refreshBtn'),
       heroDemoBtn: byId('heroDemoBtn'),
       heroReauthBtn: byId('heroReauthBtn'),
+      autoRow: byId('autoRow'),
+      selfHealRow: byId('selfHealRow'),
       autoToggle: byId('autoToggle'),
+      selfHealToggle: byId('selfHealToggle'),
+      selfHealSub: byId('selfHealSub'),
+      loginRemember: byId('loginRemember'),
+      sessionBannerTitle: byId('sessionBannerTitle'),
       autoSub: byId('autoSub'),
       heroAvatar: byId('heroAvatar'),
       heroAccountName: byId('heroAccountName'),
@@ -194,6 +200,8 @@
     App.els.connText.textContent = text;
     pill.className = `conn-pill ${cls}`.trim();
     pill.setAttribute('title', title);
+    // In demo mode the connector pill is meaningless noise in the top bar.
+    pill.hidden = Boolean(s.isDemo);
   };
 
   // ---------------------------------------------------------------------
@@ -204,7 +212,7 @@
     const list = App.els.savedList;
     App.els.savedCount.textContent = `${accounts.length} SAVED`;
     if (!accounts.length) {
-      list.innerHTML = `<p class="saved-empty">No accounts saved yet.</p><p class="saved-demo-hint">${icon('lock')} Only cached attendance is kept on this computer — never your password.</p>`;
+      list.innerHTML = `<p class="saved-empty">No accounts saved yet.</p><p class="saved-demo-hint">${icon('lock')} Only cached attendance is kept in this browser — never your password.</p>`;
       return;
     }
     const rows = accounts
@@ -223,7 +231,7 @@
         </div>`;
       })
       .join('');
-    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Passwords are never stored — only cached snapshots.</p>`;
+    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Cached snapshots stay in this browser. Self-heal passwords (opt-in) are encrypted on the tracker.</p>`;
   };
 
   // ---------------------------------------------------------------------
@@ -315,10 +323,10 @@
         html: `
           <p><strong>AUS Tracker</strong> runs on your own computer and talks directly to the Aditya University AUS ECAP portal at <code>info.aec.edu.in/aus</code>. Nothing is sent to Sandyy or any other third-party attendance service.</p>
           <ul>
-            <li><strong>Password:</strong> used in memory for the sync you just asked for. It is never written to disk, never logged, and never saved in the browser. Closing the sync flow forgets it. It is optional once the private Chrome window is already signed in — a blank password only reuses that live session for the same roll number.</li>
+            <li><strong>Password:</strong> used in memory for the sync you just asked for — never logged, never saved in the browser, and never written to disk unless <strong>Self-heal</strong> is ticked. With Self-heal on, the ECAP password is stored encrypted (AES-256-GCM) in <code>.data/secrets.json</code> on the tracker server only, so an expired session can sign back in automatically. Turn Self-heal off at any time to delete it.</li>
             <li><strong>What is saved locally:</strong> your last attendance snapshot, profile, marks, sync history and target preference in <code>.data/store.json</code>.</li>
-            <li><strong>Browser session:</strong> the automated Chrome window uses its own profile folder, <code>.data/chrome-profile</code>, so your everyday browser is untouched. Session cookies live there so later syncs can reuse the login, and <code>.data/chrome.json</code> records which roll number that session is signed in as so it is never reused for a different account.</li>
-            <li><strong>Deleting data:</strong> removing a saved account deletes its snapshot and history immediately. Stop the server and delete the <code>.data</code> folder to erase everything.</li>
+            <li><strong>Browser session:</strong> the automated Chrome window uses its own profile folder, <code>.data/chrome-profile</code>, so your everyday browser is untouched. Portal session cookies are also snapshotted (encrypted) in <code>.data/secrets.json</code> so a helper browser restart can reuse the signed-in session; <code>.data/chrome.json</code> records which roll number that session belongs to so it is never reused for a different account.</li>
+            <li><strong>Deleting data:</strong> removing a saved account deletes its snapshot, history, remembered password and session snapshot immediately. Stop the server and delete the <code>.data</code> folder to erase everything.</li>
           </ul>
           <p>This is an unofficial student tool and is not affiliated with Aditya University. Use it only with your own ECAP account.</p>`,
         actions: [{ label: 'GOT IT', variant: 'primary', onClick: () => App.closeModal() }],

@@ -116,8 +116,8 @@
       <div class="calc" id="calcCard">
         <div class="calc-head">
           <div class="calc-title">
-            <h2>What if I skip a class?</h2>
-            <p>Move the target for your college's rule. The maths updates instantly for the overall total.</p>
+            <h2>Target planner</h2>
+            <p>Choose the attendance target you need to stay above. The numbers update as you move it.</p>
           </div>
           <div class="calc-target"><span>TARGET</span><strong id="calcTargetBadge">${t}%</strong></div>
         </div>
@@ -128,7 +128,6 @@
         </div>
         <div class="range-presets">
           ${presets}
-          <button class="btn btn-outline btn-xs" type="button" id="applyTargetBtn">APPLY TO SUBJECTS</button>
         </div>
         <div class="calc-grid" id="calcGrid">${App.calcGridHtml(summary)}</div>
         <p class="calc-msg" id="calcMsg">${App.calcMsgHtml(summary)}</p>
@@ -226,15 +225,6 @@
   // ---------------------------------------------------------------------
   App.overviewHtml = (snapshot, summary) => {
     const target = summary.target;
-    const history = Array.isArray(App.state.history) ? App.state.history : [];
-    const barsSrc = (history.length ? history : [{ overall: snapshot.overall }]).slice(-12);
-    const bars = barsSrc
-      .map((h) => {
-        const p = Math.max(0, Math.min(100, Number(h.overall && h.overall.percentage) || 0));
-        return `<span style="height:${Math.max(8, Math.round((p / 100) * 42))}px" title="${esc(App.fmtPct(p))}"></span>`;
-      })
-      .join('');
-
     const sourceLabel =
       snapshot.source === 'demo'
         ? 'Demo data (sample)'
@@ -261,9 +251,8 @@
           <div id="riskBody">${App.riskBodyHtml(summary)}</div>
         </article>
         <article class="info-card">
-          <h3>Sync &amp; data</h3>
+          <h3>Sync details</h3>
           <p class="card-sub">What this snapshot is made of.</p>
-          <div class="mini-bars" aria-hidden="true">${bars}</div>
           <dl class="sync-facts">
             <div><dt>SOURCE</dt><dd>${esc(sourceLabel)}</dd></div>
             <div><dt>LAST SYNC</dt><dd>${esc(synced)}</dd></div>
@@ -452,7 +441,8 @@
     const tv = snapshot.todayView;
     if (!tv || !tv.available) return '';
     const dateText = App.formatLongDate(tv.date) || tv.date || '';
-    const kicker = `TODAY · ${dateText.toUpperCase()}${tv.nowTime ? ` · ${tv.nowTime} IST` : ''}`;
+    const shortDate = dateText.replace(/^[A-Za-z]+,\s*/, '');
+    const kicker = `TODAY · ${shortDate.toUpperCase()}${tv.nowTime ? ` · ${tv.nowTime} IST` : ''}`;
     if (tv.offDay) {
       return `<article class="today-brief">
         <div class="today-brief-copy">
@@ -476,11 +466,20 @@
       ? `<span class="today-num is-present">${esc(s.present)}</span> attended<span class="today-brief-sep">·</span><span class="today-num is-absent">${esc(s.absent)}</span> absent`
       : 'No class marked yet today';
     let bunkLine = '';
+    const bunkBuffers = bunk && Array.isArray(bunk.buffers) ? bunk.buffers.length : 0;
+    const hasAttendance = bunk && bunk.hasAttendance !== undefined
+      ? Boolean(bunk.hasAttendance)
+      : Boolean(bunk && (bunk.hasData || bunkBuffers > 0));
     if (bunk && bunk.reason !== 'not-today') {
-      if (!bunk.hasData) bunkLine = `<span class="today-brief-bunk is-neutral">Bunk plan loads with the attendance report</span>`;
-      else if (!bunk.totalClasses) bunkLine = `<span class="today-brief-bunk is-neutral">No classes left to bunk today</span>`;
-      else if (bunk.totalBunkable > 0) bunkLine = `<span class="today-brief-bunk is-good">Can bunk ${esc(bunk.totalBunkable)} of ${esc(bunk.totalClasses)} remaining today</span>`;
-      else bunkLine = `<span class="today-brief-bunk is-bad">Attend all ${esc(bunk.totalClasses)} remaining today</span>`;
+      if (!hasAttendance || bunk.reason === 'no-attendance') {
+        bunkLine = `<span class="today-brief-bunk is-neutral">Bunk plan loads with the attendance report</span>`;
+      } else if (!bunk.totalClasses) {
+        bunkLine = `<span class="today-brief-bunk is-neutral">${bunkBuffers ? `${bunkBuffers} subject${bunkBuffers === 1 ? '' : 's'} with spare absences` : 'No classes left today'}</span>`;
+      } else if (bunk.totalBunkable > 0) {
+        bunkLine = `<span class="today-brief-bunk is-good">Can bunk ${esc(bunk.totalBunkable)} of ${esc(bunk.totalClasses)} remaining today</span>`;
+      } else {
+        bunkLine = `<span class="today-brief-bunk is-bad">Attend all ${esc(bunk.totalClasses)} remaining today</span>`;
+      }
     }
     const reason = !tv.hasData && tv.baselineTime
       ? `First sync today at ${tv.baselineTime} IST — sync again after classes are marked.`
@@ -509,17 +508,20 @@
     const buffers = Array.isArray(bunk.buffers) ? bunk.buffers : [];
     const totalClasses = Number(bunk.totalClasses) || 0;
     const totalBunkable = Number(bunk.totalBunkable) || 0;
+    const hasAttendance = bunk.hasAttendance !== undefined
+      ? Boolean(bunk.hasAttendance)
+      : Boolean(bunk.hasData) || buffers.length > 0;
 
     let title;
     let badge;
     let badgeTone;
-    if (!bunk.hasData || bunk.reason === 'no-attendance') {
+    if (!hasAttendance || bunk.reason === 'no-attendance') {
       title = 'Bunk plan waits for the attendance report';
       badge = 'NO DATA';
       badgeTone = 'is-nodata';
     } else if (!totalClasses) {
-      title = 'No classes left today — nothing to bunk';
-      badge = 'DONE FOR TODAY';
+      title = "Today's classes are done";
+      badge = 'DAY COMPLETE';
       badgeTone = 'is-nodata';
     } else if (totalBunkable > 0) {
       title = `You can bunk ${totalBunkable} of ${totalClasses} remaining class${totalClasses === 1 ? '' : 'es'} today`;
@@ -564,22 +566,24 @@
         ${buffers
           .map(
             (b) =>
-              `<span class="bunk-buffer-chip" title="${esc(`${b.name || b.code || ''} — ${b.attended}/${b.held} at ${App.fmtPct(b.percentage)}. Can miss ${b.buffer} more class${b.buffer === 1 ? '' : 'es'} and stay at ${t}%.`)}"><strong>${esc(b.code || b.name || '')}</strong> can bunk ${esc(b.buffer)}</span>`
+              `<span class="bunk-buffer-chip" title="${esc(`${b.name || b.code || ''} — ${b.attended}/${b.held} at ${App.fmtPct(b.percentage)}. Can miss ${b.buffer} more class${b.buffer === 1 ? '' : 'es'} and stay at ${t}%.`)}"><strong>${esc(b.shortName || b.name || b.code || '')}</strong> can bunk ${esc(b.buffer)}</span>`
           )
           .join('')}
       </div>`;
-    } else if (bunk.hasData) {
+    } else if (hasAttendance) {
       bufferBlock = `<div class="bunk-buffers">
         <span class="bunk-buffers-label">SPARE ABSENCES · SEMESTER</span>
-        <span class="bunk-buffer-empty">No subject has a spare-absence buffer at ${esc(t)}% right now — every subject must attend to reach the target.</span>
+        <span class="bunk-buffer-empty">No subject has spare absences at ${esc(t)}% right now — every subject needs to attend to reach the target.</span>
       </div>`;
     } else {
       bufferBlock = '';
     }
 
-    const note = bunk.hasData
-      ? `Bunks are calculated at your ${t}% target: a class can be bunked only while the subject has a spare-absence buffer left, and only classes that haven’t started yet are listed.`
-      : 'Sync once classes are marked to load the bunk plan.';
+    const note = !hasAttendance
+      ? 'Sync once classes are marked to load the bunk plan.'
+      : !totalClasses && buffers.length
+        ? `All of today's classes are done. These are your semester spare absences at ${t}% — new class-by-class bunks will load with tomorrow's timetable.`
+        : `Bunks use your ${t}% target. A class can be bunked only when its subject has a spare absence left, and only classes that haven't started yet are listed.`;
 
     return `<article class="bunk-card">
       <div class="bunk-head">
@@ -597,7 +601,8 @@
 
   App.dayCardHtml = (label, view, kind, hasOverallAttendance) => {
     const data = view || {};
-    const dateText = App.formatLongDate(data.date) || '';
+    const fullDate = App.formatLongDate(data.date) || '';
+    const dateText = fullDate.replace(/^[A-Za-z]+,\s*/, '');
     const dayName = data.dayName ? ` · ${data.dayName}` : '';
 
     // New shape: class-by-class view built by src/today.js.
@@ -869,7 +874,7 @@
         <span class="block-note">${days.length} days · ${width} periods</span>
       </div>
       <div class="table-wrap">
-        <table class="schedule-table">
+        <table class="schedule-table tt-table">
           <thead><tr><th>DAY</th>${headers}</tr></thead>
           <tbody>${rows}</tbody>
         </table>

@@ -436,6 +436,7 @@
     settings: { target: 75 },
     accounts: [],
     scheduler: {},
+    selfHeal: { enabled: false, credentialStored: false, sessionStored: false },
     chrome: null,
     busy: null, // null | 'login' | 'refresh' | 'demo' | 'reauth' | 'target' | 'auto' | 'remove' | 'account'
     previewTarget: null,

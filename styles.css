@@ -3706,3 +3706,1895 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   READABILITY REFRESH (2026-12)
+   Calmer layout, larger type, clearer hierarchy. Appended last so it wins
+   over the legacy dense styles above without rewriting the whole sheet.
+   ========================================================================== */
+
+:root {
+  --read-max: 1080px;
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ---- Desktop frame: compact summary rail + roomy reading column ---- */
+.dashboard-view {
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  max-width: 1480px;
+  margin: 0 auto;
+  background: transparent;
+}
+.dash-hero {
+  position: sticky;
+  top: calc(var(--topbar-h) + 22px);
+  height: auto;
+  max-height: calc(100vh - var(--topbar-h) - 44px);
+  margin: 22px 0 22px 22px;
+  padding: 24px 24px 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background-color: var(--bg-card);
+  background-image: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+.dash-hero::before {
+  background: radial-gradient(320px 220px at 15% 0%, var(--accent-soft), transparent 72%);
+  border-radius: 20px;
+}
+.dash-hero-top {
+  padding-top: 0;
+}
+.hero-eyebrow {
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.hero-percent {
+  margin: 12px 0 12px;
+  font-size: clamp(3.7rem, 5.2vw, 4.9rem);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+.hero-caption {
+  margin-bottom: 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+}
+.hero-advice {
+  max-width: none;
+  margin-bottom: 18px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.hero-meter,
+.hero-meter-legend,
+.auto-row {
+  max-width: none;
+}
+.hero-meter-legend {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.hero-actions {
+  margin-top: 18px;
+}
+.btn {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+.btn-sm {
+  min-height: 40px;
+}
+.auto-row {
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.auto-title {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+.auto-sub {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.hero-account-name {
+  font-size: 0.95rem;
+}
+.hero-account-meta {
+  font-size: 0.73rem;
+  letter-spacing: 0.01em;
+}
+.hero-stamp {
+  margin-top: 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+}
+
+.dash-main {
+  width: 100%;
+  max-width: var(--read-max);
+  margin: 0 auto;
+  padding: 28px clamp(22px, 3vw, 44px) 56px;
+}
+
+/* ---- Headings and body copy ---- */
+.dash-head {
+  margin-bottom: 22px;
+}
+.dash-greeting .eyebrow {
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+}
+.dash-greeting h1 {
+  margin-bottom: 8px;
+  font-size: clamp(1.9rem, 2.5vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.dash-meta {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  letter-spacing: 0.005em;
+}
+.badge {
+  padding: 6px 10px;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+}
+.banner-copy,
+.warn-banner .banner-copy {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.banner-copy strong {
+  font-size: 0.92rem;
+}
+
+/* ---- KPI strip ---- */
+.stat-strip {
+  margin-bottom: 18px;
+  border-radius: 16px;
+}
+.stat {
+  padding: 16px 18px 15px;
+}
+.stat-label {
+  margin-bottom: 7px;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.stat-value {
+  margin-bottom: 5px;
+  font-size: clamp(1.7rem, 2.2vw, 2.05rem);
+  letter-spacing: -0.035em;
+}
+.stat-sub {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ---- Tabs: plain, readable navigation instead of a cramped pill strip ---- */
+.tabs {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  margin-bottom: 22px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+.tab {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.tab.is-active {
+  color: var(--text);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.tab-count {
+  font-size: 0.68rem;
+  padding: 1px 7px;
+}
+
+/* ---- Shared section + card typography ---- */
+.block-title {
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+}
+.block-note {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.card-sub {
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.info-card {
+  padding: 20px;
+  border-radius: 16px;
+}
+.info-card h3 {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+/* ---- Target calculator ---- */
+.calc {
+  margin-bottom: 16px;
+  padding: 22px;
+  border-radius: 16px;
+}
+.calc-title h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.015em;
+}
+.calc-title p {
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.calc-target {
+  font-size: 0.8rem;
+}
+.calc-target span {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+.calc-target strong {
+  font-size: 1.15rem;
+}
+.range-end {
+  font-size: 0.7rem;
+}
+.range-preset {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 0.78rem;
+}
+.range-preset-note {
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+.calc-grid {
+  margin-top: 16px;
+  border-radius: 12px;
+}
+.calc-cell {
+  padding: 14px 16px;
+}
+.calc-cell .k {
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+}
+.calc-cell .v {
+  font-size: 1.75rem;
+}
+.calc-cell .d {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.calc-msg {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* ---- Today brief + bunk impact ---- */
+.today-brief {
+  padding: 18px 20px;
+  border-radius: 16px;
+}
+.today-brief-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+}
+.today-brief-title {
+  font-size: 1.05rem;
+}
+.today-brief-sub {
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.today-brief-bunk {
+  font-size: 0.78rem;
+  padding: 5px 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.bunk-impact {
+  margin-bottom: 16px;
+  padding: 22px;
+}
+.bi-head h3 {
+  font-size: 1.2rem;
+  letter-spacing: -0.015em;
+}
+.bi-head .card-sub {
+  max-width: 640px;
+}
+.bi-when {
+  font-size: 0.74rem;
+  padding: 5px 9px;
+}
+.bi-grid {
+  gap: 14px;
+  margin: 16px 0 12px;
+}
+.bi-case {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-soft);
+}
+.bi-badge {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+.bi-drop {
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+.bi-class strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+.bi-class span {
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.bi-math {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.bi-pct {
+  font-size: 1.22rem;
+  letter-spacing: -0.02em;
+}
+.bi-count,
+.bi-need {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.bi-need {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+.bi-subjects {
+  margin-top: 10px;
+  padding-top: 10px;
+  gap: 8px;
+}
+.bi-subject {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+.bi-subject-name {
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.bi-subject-nums {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.bi-note {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* ---- Overview info cards ---- */
+.overview-grid {
+  gap: 16px;
+  margin-top: 16px;
+}
+.risk-name {
+  font-size: 0.95rem;
+}
+.risk-sub {
+  font-size: 0.8rem;
+}
+.risk-pct {
+  font-size: 0.98rem;
+}
+.sync-facts {
+  gap: 8px;
+}
+.sync-facts dt {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+.sync-facts dd {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* ---- Attendance tab ---- */
+.legend {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.subject-list {
+  gap: 0;
+}
+.subject-row {
+  padding: 18px 0;
+  gap: 6px 18px;
+}
+.subject-name {
+  font-size: 1.02rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.subject-sub {
+  gap: 12px;
+  font-size: 0.82rem;
+  margin-top: 5px;
+}
+.subject-bar {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 99px;
+}
+.subject-pct {
+  font-size: 1.32rem;
+  letter-spacing: -0.025em;
+}
+.subject-pill {
+  font-size: 0.68rem;
+  padding: 4px 8px;
+  letter-spacing: 0.06em;
+}
+.subject-advice {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+/* ---- Today tab ---- */
+.today-chips {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.today-chip {
+  font-size: 0.82rem;
+  padding: 7px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.bunk-card {
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.bunk-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+}
+.bunk-title {
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
+}
+.bunk-row {
+  padding: 13px 0;
+}
+.bunk-name {
+  font-size: 0.94rem;
+}
+.bunk-meta {
+  font-size: 0.8rem;
+}
+.bunk-slot {
+  font-size: 0.72rem;
+  padding: 5px 8px;
+}
+.bunk-verdict {
+  font-size: 0.66rem;
+  padding: 4px 8px;
+}
+.bunk-note {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.bunk-buffers-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+.bunk-buffer-chip {
+  font-size: 0.78rem;
+  padding: 5px 10px;
+}
+.today-grid {
+  gap: 16px;
+}
+.day-card {
+  padding: 20px;
+  border-radius: 16px;
+}
+.day-head h3 {
+  font-size: 1.08rem;
+}
+.day-name {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+.day-date {
+  font-size: 0.78rem;
+}
+.day-overall {
+  font-size: 0.76rem;
+  padding: 5px 9px;
+}
+.day-row {
+  padding: 12px 0;
+  gap: 10px 14px;
+}
+.day-time strong {
+  font-size: 0.92rem;
+}
+.day-time em {
+  font-size: 0.76rem;
+}
+.day-subject strong {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.day-meta {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.day-state {
+  font-size: 0.68rem;
+  padding: 4px 8px;
+}
+.day-source {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.day-empty {
+  font-size: 0.88rem;
+}
+
+/* ---- Timetable ---- */
+.tt-wrap {
+  border-radius: 16px;
+}
+.tt-table {
+  font-size: 0.88rem;
+}
+.tt-table th {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  padding: 11px 12px;
+}
+.tt-table td {
+  padding: 13px 12px;
+  line-height: 1.45;
+}
+.tt-table .tt-day {
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+.tt-table .tt-class strong {
+  font-size: 0.9rem;
+}
+.tt-table .tt-class span {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.ttm-day h3 {
+  font-size: 0.98rem;
+}
+.ttm-body strong {
+  font-size: 0.95rem;
+}
+.ttm-body span {
+  font-size: 0.8rem;
+}
+.tt-note {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* ---- Marks ---- */
+.marks-strip {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.marks-stat {
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+.marks-stat .k {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.marks-stat .v {
+  font-size: 1.65rem;
+  letter-spacing: -0.03em;
+}
+.sem-card {
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.sem-head h3 {
+  font-size: 1.1rem;
+}
+.sem-sgpa {
+  font-size: 0.82rem;
+}
+.course-row {
+  padding: 13px 0;
+  gap: 12px;
+}
+.course-name {
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+.course-code {
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.course-credits {
+  font-size: 0.82rem;
+}
+.course-grade {
+  font-size: 0.76rem;
+  padding: 4px 8px;
+}
+
+/* ---- Dialog readability ---- */
+.modal-title {
+  font-size: 1.25rem;
+}
+.modal-body {
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+.modal-body li {
+  line-height: 1.6;
+}
+.modal-field span {
+  font-size: 0.72rem;
+}
+.modal-field input {
+  font-size: 1rem;
+}
+
+/* ---- Remember / self-heal controls ---- */
+.remember-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-card);
+  cursor: pointer;
+}
+.remember-row input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.remember-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.remember-copy strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.remember-copy small {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.remember-row-modal {
+  margin-top: 14px;
+  background: var(--bg-elev);
+}
+.selfheal-row {
+  margin-top: 12px;
+}
+
+/* ---- Responsive: keep everything readable on small screens ---- */
+@media (max-width: 1180px) {
+  .dashboard-view {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .dash-main {
+    padding-left: clamp(18px, 2.6vw, 32px);
+    padding-right: clamp(18px, 2.6vw, 32px);
+  }
+  .bi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 940px) {
+  .dashboard-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash-hero {
+    position: relative;
+    top: 0;
+    width: auto;
+    max-height: none;
+    margin: 16px 16px 0;
+    padding: 22px 20px 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: visible;
+  }
+  .dash-main {
+    max-width: none;
+    padding: 22px 20px 44px;
+  }
+  .hero-percent {
+    font-size: clamp(3.8rem, 18vw, 6rem);
+  }
+  .hero-meter,
+  .hero-meter-legend,
+  .auto-row {
+    max-width: none;
+  }
+  .dash-hero-bottom {
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 680px) {
+  .dash-hero {
+    margin: 12px 12px 0;
+    padding: 18px 16px 16px;
+    border-radius: 16px;
+  }
+  .dash-main {
+    padding: 18px 14px 38px;
+  }
+  .hero-percent {
+    font-size: clamp(3.4rem, 19vw, 5rem);
+  }
+  .dash-head {
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .dash-greeting h1 {
+    font-size: 1.75rem;
+  }
+  .stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 14px;
+  }
+  .stat {
+    padding: 12px 13px 11px;
+  }
+  .stat-label {
+    font-size: 0.64rem;
+  }
+  .stat-value {
+    font-size: 1.45rem;
+  }
+  .stat-sub {
+    font-size: 0.76rem;
+  }
+  .tabs {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .tab {
+    flex: 1 0 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+  }
+  .calc,
+  .bunk-impact,
+  .bunk-card,
+  .info-card,
+  .sem-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .calc-cell {
+    padding: 12px 13px;
+  }
+  .subject-row {
+    padding: 15px 0;
+    gap: 4px 12px;
+  }
+  .subject-name {
+    font-size: 0.96rem;
+  }
+  .subject-pct {
+    font-size: 1.16rem;
+  }
+  .day-card {
+    padding: 16px;
+  }
+  .today-grid {
+    gap: 12px;
+  }
+  .bi-case {
+    padding: 13px;
+  }
+  .bi-pct {
+    font-size: 1.05rem;
+  }
+  .marks-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .marks-stat {
+    padding: 13px 14px;
+  }
+  .marks-stat .v {
+    font-size: 1.4rem;
+  }
+  .course-row {
+    padding: 12px 0;
+  }
+  .course-name {
+    font-size: 0.92rem;
+  }
+  .remember-row {
+    padding: 11px 12px;
+  }
+  .login-note {
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+}
+
+/* ---- Readability pass 2: better wrapping, compact phone hero ---- */
+.hero-meter-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}
+.hero-meter-legend span {
+  white-space: nowrap;
+}
+.hero-account-meta {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.dash-hero-bottom {
+  margin-top: 4px;
+}
+
+@media (max-width: 940px) {
+  .dash-hero {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .dash-hero .hero-caption,
+  .dash-hero .dash-hero-bottom {
+    display: none;
+  }
+  .dash-hero .hero-percent {
+    margin: 8px 0 8px;
+    font-size: clamp(3.1rem, 17vw, 4.2rem);
+  }
+  .dash-hero .hero-advice {
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+  }
+  .dash-hero .hero-meter-legend {
+    font-size: 0.66rem;
+  }
+  .dash-hero .hero-actions {
+    margin-top: 12px;
+  }
+  .dash-hero .auto-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    gap: 10px;
+  }
+  .dash-hero .auto-row .auto-sub {
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  .dash-hero .selfheal-row {
+    margin-top: 8px;
+  }
+}
+
+/* ==========================================================================
+   READABILITY PASS 3 (2026-12)
+   Larger labels, calmer top bar, fixed login spacing, no jargon chrome.
+   Appended last so it wins over the legacy dense styles above.
+   ========================================================================== */
+:root {
+  --faint: #7c7c89;
+}
+[data-theme='light'] {
+  --faint: #70707c;
+}
+
+/* ---- Top bar ---- */
+.brand-name {
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+}
+.conn-pill {
+  padding: 7px 11px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+}
+.top-account-name {
+  max-width: 190px;
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+}
+.top-switch {
+  padding: 6px 10px;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.icon-btn {
+  width: 38px;
+  height: 38px;
+}
+
+/* ---- Login: readable sizes, real spacing, no overlap at 1000px tall ---- */
+.login-panel {
+  justify-content: flex-start;
+  max-width: 600px;
+  padding: clamp(26px, 4.6vh, 52px) clamp(22px, 3vw, 44px) 40px;
+}
+.login-brand {
+  padding-top: clamp(36px, 7vh, 88px);
+}
+.panel-eyebrow {
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+}
+.campus-tabs {
+  margin: 14px 0 24px;
+}
+.campus-tab {
+  min-height: 40px;
+  font-size: 0.84rem;
+  letter-spacing: 0.08em;
+}
+.campus-tab .soon {
+  font-size: 0.62rem;
+}
+.underline-field > span {
+  font-size: 0.74rem;
+  letter-spacing: 0.09em;
+}
+.underline-field input {
+  padding: 10px 0 12px;
+  font-size: 1.02rem;
+}
+.login-note {
+  margin: 20px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.login-note strong {
+  color: var(--text);
+}
+.remember-row {
+  margin-top: 14px;
+  padding: 13px 14px;
+}
+.remember-copy strong {
+  font-size: 0.9rem;
+}
+.remember-copy small {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.login-actions {
+  margin-top: 16px;
+}
+.login-actions .btn {
+  min-height: 50px;
+}
+.saved {
+  margin-top: 28px;
+}
+.saved-head h2 {
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+}
+.saved-count {
+  font-size: 0.68rem;
+}
+.saved-empty {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.saved-name {
+  font-size: 0.96rem;
+}
+.saved-sub {
+  font-size: 0.76rem;
+  letter-spacing: 0;
+}
+.saved-demo-hint {
+  align-items: flex-start;
+  margin-top: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.saved-demo-hint svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--accent-bright);
+}
+.login-footnote {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+.login-footnote svg {
+  width: 15px;
+  height: 15px;
+}
+.brand-link {
+  font-size: 0.76rem;
+  letter-spacing: 0.09em;
+}
+.chip-new {
+  font-size: 0.58rem;
+}
+
+/* ---- Dashboard headings and sidebar ---- */
+.dash-greeting .eyebrow,
+.hero-eyebrow {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+.dash-greeting h1 {
+  font-size: clamp(2rem, 2.6vw, 2.6rem);
+}
+.dash-meta {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.hero-caption {
+  font-size: 0.76rem;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.hero-advice {
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.hero-meter-legend {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.hero-account-name {
+  font-size: 1rem;
+}
+.hero-account-meta {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  -webkit-line-clamp: 3;
+}
+.hero-stamp {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.auto-title {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+.auto-sub {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.btn {
+  font-size: 0.84rem;
+  letter-spacing: 0.05em;
+}
+.badge {
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.banner-copy,
+.warn-banner .banner-copy {
+  font-size: 0.95rem;
+}
+.banner-copy strong {
+  font-size: 0.98rem;
+}
+
+/* ---- KPI strip + tabs ---- */
+.stat-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+.stat-value {
+  font-size: clamp(1.85rem, 2.3vw, 2.2rem);
+}
+.stat-sub {
+  font-size: 0.86rem;
+  line-height: 1.42;
+}
+.tab {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+.tab-count {
+  font-size: 0.74rem;
+}
+
+/* ---- Section headings and shared cards ---- */
+.block-title {
+  font-size: 1.22rem;
+}
+.block-note {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.card-sub {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.info-card h3 {
+  font-size: 1.12rem;
+}
+
+/* ---- Target planner ---- */
+.calc-title h2 {
+  font-size: 1.28rem;
+}
+.calc-title p {
+  font-size: 0.92rem;
+}
+.calc-target {
+  font-size: 0.86rem;
+}
+.calc-target span {
+  font-size: 0.72rem;
+}
+.calc-target strong {
+  font-size: 1.18rem;
+}
+.range-end {
+  font-size: 0.76rem;
+}
+.range-preset {
+  min-height: 36px;
+  font-size: 0.82rem;
+}
+.range-preset-note {
+  font-size: 0.78rem;
+}
+.calc-cell .k {
+  font-size: 0.74rem;
+  letter-spacing: 0.07em;
+}
+.calc-cell .v {
+  font-size: 1.8rem;
+}
+.calc-cell .d {
+  font-size: 0.86rem;
+  line-height: 1.42;
+}
+.calc-msg {
+  font-size: 0.9rem;
+}
+
+/* ---- Today brief + bunk cards ---- */
+.today-brief-kicker,
+.bunk-kicker,
+.bunk-buffers-label {
+  font-size: 0.74rem;
+  letter-spacing: 0.07em;
+}
+.today-brief-title,
+.bunk-title {
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+.today-brief-sub {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.today-brief-bunk {
+  font-size: 0.82rem;
+}
+.bunk-name {
+  font-size: 0.98rem;
+}
+.bunk-meta {
+  font-size: 0.84rem;
+}
+.bunk-slot {
+  font-size: 0.78rem;
+}
+.bunk-verdict {
+  font-size: 0.72rem;
+}
+.bunk-note {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.bunk-buffer-chip {
+  font-size: 0.82rem;
+}
+.day-card {
+  padding: 20px;
+}
+.day-head h3 {
+  font-size: 1.12rem;
+}
+.day-name {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+.day-date {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.day-overall {
+  font-size: 0.8rem;
+  padding: 5px 10px;
+}
+.day-row {
+  padding: 13px 0;
+}
+.day-time strong {
+  font-size: 0.96rem;
+}
+.day-time em {
+  font-size: 0.82rem;
+}
+.day-subject strong {
+  font-size: 1rem;
+}
+.day-meta {
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+.day-state {
+  font-size: 0.72rem;
+  padding: 4px 9px;
+}
+.day-source {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.day-empty {
+  font-size: 0.92rem;
+}
+
+/* ---- Bunk impact ---- */
+.bi-head h3 {
+  font-size: 1.28rem;
+}
+.bi-when {
+  font-size: 0.78rem;
+  padding: 5px 10px;
+}
+.bi-case {
+  padding: 17px;
+}
+.bi-badge {
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+}
+.bi-drop {
+  font-size: 1.1rem;
+}
+.bi-class strong {
+  font-size: 1.02rem;
+  line-height: 1.4;
+}
+.bi-class span {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.bi-pct {
+  font-size: 1.32rem;
+}
+.bi-count,
+.bi-need {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.bi-subject-name {
+  font-size: 0.9rem;
+}
+.bi-subject-nums {
+  font-size: 0.84rem;
+}
+.bi-note {
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+/* ---- Overview cards ---- */
+.risk-name {
+  font-size: 1rem;
+}
+.risk-sub {
+  font-size: 0.86rem;
+}
+.risk-pct {
+  font-size: 1.04rem;
+}
+.sync-facts dt {
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+}
+.sync-facts dd {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* ---- Attendance tab ---- */
+.legend {
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+}
+.subject-name {
+  font-size: 1.06rem;
+}
+.subject-sub {
+  font-size: 0.86rem;
+}
+.subject-pct {
+  font-size: 1.38rem;
+}
+.subject-pill {
+  font-size: 0.74rem;
+  padding: 5px 9px;
+  letter-spacing: 0.04em;
+}
+.subject-advice {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* ---- Timetable tab ---- */
+.tt-table {
+  font-size: 0.92rem;
+}
+.tt-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+.tt-table .tt-day {
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+}
+.tt-table .tt-class strong {
+  font-size: 0.95rem;
+}
+.tt-table .tt-class span {
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+.ttm-day h3 {
+  font-size: 1.04rem;
+}
+.ttm-body strong {
+  font-size: 0.98rem;
+}
+.ttm-body span {
+  font-size: 0.86rem;
+}
+.tt-note {
+  font-size: 0.88rem;
+}
+
+/* ---- Marks tab ---- */
+.marks-stat .k {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+}
+.marks-stat .v {
+  font-size: 1.72rem;
+}
+.sem-head h3 {
+  font-size: 1.16rem;
+}
+.sem-sgpa {
+  font-size: 0.86rem;
+}
+.course-name {
+  font-size: 1rem;
+}
+.course-code {
+  font-size: 0.82rem;
+}
+.course-credits {
+  font-size: 0.86rem;
+}
+.course-grade {
+  font-size: 0.8rem;
+  padding: 4px 9px;
+}
+
+/* ---- Footer + dialogs ---- */
+.dash-foot {
+  font-size: 0.8rem;
+}
+.dash-foot .text-link {
+  font-size: 0.74rem;
+}
+.modal-title {
+  font-size: 1.32rem;
+}
+.modal-body {
+  font-size: 0.96rem;
+  line-height: 1.62;
+}
+
+/* ---- Small screens: trim noise, keep the account visible ---- */
+@media (max-width: 680px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .top-account {
+    padding-left: 0;
+    border: 0;
+    background: transparent;
+    gap: 4px;
+  }
+  .top-account-name {
+    display: none;
+  }
+  .top-switch {
+    padding: 7px 11px;
+    font-size: 0.68rem;
+  }
+  .dash-hero .dash-hero-bottom {
+    display: block;
+  }
+  .dash-hero .hero-stamp {
+    display: none;
+  }
+  .hero-account-name {
+    font-size: 0.98rem;
+  }
+  .hero-account-meta {
+    font-size: 0.8rem;
+  }
+  .dash-greeting h1 {
+    font-size: 1.85rem;
+  }
+  .dash-meta {
+    font-size: 0.86rem;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+  }
+  .stat-sub {
+    font-size: 0.82rem;
+  }
+  .tab {
+    font-size: 0.88rem;
+  }
+  .login-panel {
+    padding: 26px 18px 36px;
+  }
+  .saved-demo-hint {
+    font-size: 0.78rem;
+  }
+  .bunk-card,
+  .bunk-impact,
+  .calc,
+  .info-card,
+  .sem-card {
+    padding: 17px;
+  }
+}
+
+/* ---- Readability pass 4: full-width subject bars + legend spacing ---- */
+.hero-meter-legend {
+  gap: 14px;
+  font-size: 0.74rem;
+}
+.subject-bar {
+  width: 100%;
+  max-width: none;
+}
+.hero-account-meta {
+  -webkit-line-clamp: 2;
+}
+.tt-table .tt-class strong {
+  font-weight: 650;
+}
+@media (max-width: 680px) {
+  .hero-account-meta {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* ---- Readability pass 5: mobile tabs fit without hidden overflow ---- */
+@media (max-width: 680px) {
+  .tabs {
+    gap: 2px;
+    padding: 3px;
+    overflow-x: visible;
+  }
+  .tab {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 0.77rem;
+    white-space: nowrap;
+  }
+  .tab-count {
+    padding: 1px 5px;
+    font-size: 0.62rem;
+  }
+}
+
+/* ==========================================================================
+   READABILITY PASS 6 (2026-12)
+   Minimum readable label sizes, compact phone login, trimmed mobile hero.
+   Appended last so it wins over the earlier passes.
+   ========================================================================== */
+
+/* ---- Minimum label sizes (nothing below ~12px) ---- */
+.brand-name {
+  font-size: 0.9rem;
+}
+.conn-pill {
+  font-size: 0.76rem;
+}
+.top-account-name {
+  font-size: 0.78rem;
+}
+.top-switch {
+  font-size: 0.76rem;
+}
+.eyebrow.login-eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+}
+.panel-eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+}
+.brand-link {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+.brand-sep {
+  font-size: 1rem;
+}
+.login-footnote {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+.underline-field > span {
+  font-size: 0.8rem;
+  letter-spacing: 0.09em;
+}
+.field-error {
+  font-size: 0.82rem;
+}
+.saved-count {
+  font-size: 0.78rem;
+}
+.saved-sub {
+  font-size: 0.8rem;
+}
+.avatar {
+  font-size: 0.8rem;
+}
+.hero-meter-legend {
+  font-size: 0.8rem;
+}
+.hero-stamp {
+  font-size: 0.78rem;
+}
+.badge {
+  font-size: 0.78rem;
+}
+.tab-count {
+  font-size: 0.76rem;
+}
+.calc-target span {
+  font-size: 0.78rem;
+}
+.range-end {
+  font-size: 0.8rem;
+}
+.calc-cell .k {
+  font-size: 0.78rem;
+}
+.today-brief-kicker,
+.bunk-kicker,
+.bunk-buffers-label {
+  font-size: 0.78rem;
+}
+.today-brief-bunk {
+  font-size: 0.84rem;
+}
+.bunk-verdict,
+.bunk-slot {
+  font-size: 0.78rem;
+}
+.day-state {
+  font-size: 0.78rem;
+}
+.sync-facts dt {
+  font-size: 0.78rem;
+}
+.sync-facts dd {
+  font-size: 0.92rem;
+}
+.dash-foot {
+  font-size: 0.84rem;
+}
+.dash-foot .text-link {
+  font-size: 0.82rem;
+}
+
+/* ---- Login: no dead campus tabs, form follows the eyebrow cleanly ---- */
+#loginForm {
+  margin-top: 22px;
+}
+
+/* ---- Tablet / phone login: compact brand header so the form is above the fold ---- */
+@media (max-width: 940px) {
+  .login-brand {
+    padding: 22px 24px 18px;
+  }
+  .login-eyebrow {
+    margin-bottom: 8px;
+  }
+  .monogram {
+    margin-bottom: 10px;
+    font-size: clamp(3.6rem, 15vw, 5.2rem);
+  }
+  .brand-line {
+    max-width: 54ch;
+    margin-bottom: 12px;
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+  .login-footnote {
+    display: none;
+  }
+  .login-panel {
+    max-width: 640px;
+    padding: 24px 24px 40px;
+  }
+}
+
+@media (max-width: 680px) {
+  .login-brand {
+    padding: 16px 20px 14px;
+  }
+  .login-eyebrow {
+    margin-bottom: 4px;
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
+  }
+  .monogram {
+    margin-bottom: 8px;
+    font-size: 3.2rem;
+  }
+  .brand-line {
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .brand-links {
+    gap: 10px;
+  }
+  .login-panel {
+    padding: 18px 20px 34px;
+  }
+  #loginForm {
+    margin-top: 14px;
+  }
+  .field-row {
+    gap: 10px;
+  }
+  .underline-field {
+    gap: 2px;
+  }
+  .underline-field input {
+    padding: 7px 0 9px;
+    font-size: 1rem;
+  }
+  .login-note {
+    margin-top: 14px;
+    padding: 12px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .remember-row {
+    margin-top: 10px;
+    padding: 11px 12px;
+  }
+  .remember-copy strong {
+    font-size: 0.9rem;
+  }
+  .remember-copy small {
+    font-size: 0.84rem;
+    line-height: 1.42;
+  }
+  .login-actions {
+    margin-top: 12px;
+  }
+
+  /* The greeting right below already names the student; keep the phone hero to the numbers. */
+  .dash-hero .dash-hero-bottom {
+    display: none;
+  }
+  .dash-hero {
+    padding: 16px 16px 14px;
+  }
+  .dash-hero .hero-advice {
+    margin-bottom: 10px;
+  }
+  .dash-hero .hero-meter-legend {
+    font-size: 0.78rem;
+  }
+  .stat-label {
+    font-size: 0.76rem;
+  }
+  .tabs {
+    gap: 2px;
+  }
+  .tab {
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+  .tab-count {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  /* Two compact actions side by side keeps CONNECT in the first screen. */
+  .login-actions {
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .login-actions .btn-primary {
+    order: 0;
+  }
+}
+
+/* ==========================================================================
+   READABILITY PASS 7 (2026-12)
+   Timetable table / marks / pills: the last computed sizes below 12px.
+   ========================================================================== */
+.grade-badge {
+  min-width: 38px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+.subject-pill {
+  font-size: 0.78rem;
+  padding: 5px 9px;
+}
+.schedule-table th,
+.tt-table th {
+  padding: 12px 12px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+.schedule-table th em,
+.tt-table th em {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  letter-spacing: 0;
+}
+.schedule-table td,
+.tt-table td {
+  padding: 13px 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.schedule-table .day-cell,
+.tt-table .day-cell {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+.schedule-table td.slot-class strong,
+.tt-table td.slot-class strong {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.schedule-table td.slot-class span,
+.tt-table td.slot-class span {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.schedule-table .break-slot,
+.tt-table .break-slot {
+  font-size: 0.8rem;
+}
+.ttm-head h3 {
+  font-size: 1.04rem;
+}
+.ttm-today {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+}
+.ttm-count {
+  font-size: 0.8rem;
+}
+.ttm-time strong {
+  font-size: 0.9rem;
+}
+.ttm-time em {
+  font-size: 0.8rem;
+}
+.ttm-body .ttm-faculty {
+  font-size: 0.82rem;
+}
+@media (max-width: 420px) {
+  .tabs {
+    gap: 0;
+    padding: 3px;
+  }
+  .tab {
+    padding: 0 4px;
+    font-size: 0.76rem;
+    letter-spacing: 0;
+  }
+}
