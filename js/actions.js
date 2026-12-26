@@ -39,6 +39,7 @@
       heroPercent: byId('heroPercent'),
       heroCaption: byId('heroCaption'),
       heroAdvice: byId('heroAdvice'),
+      heroVerdict: byId('heroVerdict'),
       heroMeterFill: byId('heroMeterFill'),
       heroMeterTarget: byId('heroMeterTarget'),
       heroLegendCounts: byId('heroLegendCounts'),
@@ -231,7 +232,7 @@
         </div>`;
       })
       .join('');
-    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Cached snapshots stay in this browser. Self-heal passwords (opt-in) are encrypted on the tracker.</p>`;
+    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Cached locally · opt-in passwords encrypted on the tracker.</p>`;
   };
 
   // ---------------------------------------------------------------------
@@ -321,14 +322,14 @@
         eyebrow: 'PRIVACY',
         title: 'Your password stays yours.',
         html: `
-          <p><strong>AUS Tracker</strong> runs on your own computer and talks directly to the Aditya University AUS ECAP portal at <code>info.aec.edu.in/aus</code>. Nothing is sent to Sandyy or any other third-party attendance service.</p>
+          <p>Runs on your own tracker and talks only to <code>info.aec.edu.in/aus</code>. Nothing goes to a third party.</p>
           <ul>
-            <li><strong>Password:</strong> used in memory for the sync you just asked for — never logged, never saved in the browser, and never written to disk unless <strong>Self-heal</strong> is ticked. With Self-heal on, the ECAP password is stored encrypted (AES-256-GCM) in <code>.data/secrets.json</code> on the tracker server only, so an expired session can sign back in automatically. Turn Self-heal off at any time to delete it.</li>
-            <li><strong>What is saved locally:</strong> your last attendance snapshot, profile, marks, sync history and target preference in <code>.data/store.json</code>.</li>
-            <li><strong>Browser session:</strong> the automated Chrome window uses its own profile folder, <code>.data/chrome-profile</code>, so your everyday browser is untouched. Portal session cookies are also snapshotted (encrypted) in <code>.data/secrets.json</code> so a helper browser restart can reuse the signed-in session; <code>.data/chrome.json</code> records which roll number that session belongs to so it is never reused for a different account.</li>
-            <li><strong>Deleting data:</strong> removing a saved account deletes its snapshot, history, remembered password and session snapshot immediately. Stop the server and delete the <code>.data</code> folder to erase everything.</li>
+            <li><strong>Password:</strong> held in memory for one sync. Never logged, never saved in the browser, and never written to disk unless <strong>Self-heal</strong> is ticked - then encrypted (AES-256-GCM) in <code>.data/secrets.json</code> until you turn Self-heal off.</li>
+            <li><strong>Local data:</strong> snapshot, profile, marks, history and target in <code>.data/store.json</code>.</li>
+            <li><strong>Browser:</strong> own profile in <code>.data/chrome-profile</code>; encrypted portal cookies in <code>.data/secrets.json</code>; <code>.data/chrome.json</code> locks the session to one roll number.</li>
+            <li><strong>Delete:</strong> removing an account deletes its snapshot, history, password and session. Delete <code>.data</code> to erase everything.</li>
           </ul>
-          <p>This is an unofficial student tool and is not affiliated with Aditya University. Use it only with your own ECAP account.</p>`,
+          <p>Unofficial · use only your own ECAP account.</p>`,
         actions: [{ label: 'GOT IT', variant: 'primary', onClick: () => App.closeModal() }],
       });
       return;
@@ -337,14 +338,8 @@
       eyebrow: 'ABOUT',
       title: 'Built for the 75% line.',
       html: `
-        <p><strong>AUS Tracker</strong> is an unofficial companion for Aditya University AUS students. It signs in to your ECAP portal in a private automated Chrome window, clears Cloudflare Turnstile for you, and turns the portal’s attendance pages into one calm dashboard.</p>
-        <ul>
-          <li><strong>Attendance that answers back:</strong> overall and subject-wise percentages, how many classes you can safely skip, and how many you must attend to reach your target.</li>
-          <li><strong>Target planner:</strong> move the target between 50% and 95% and the maths updates instantly.</li>
-          <li><strong>Automated checks:</strong> switch on auto-sync and the tracker quietly refreshes on its own while the server is running.</li>
-          <li><strong>Everything in one place:</strong> today and yesterday views, marks with CGPA and backlogs, and a timetable tab when a schedule is available.</li>
-        </ul>
-        <p>The first sync takes 15–30 seconds because a real Chrome window opens so the portal’s Cloudflare check can finish. Later syncs reuse that window and are much faster.</p>`,
+        <p>Unofficial companion for Aditya University AUS students. Signs in to ECAP in a private automated Chrome window.</p>
+        <p>Attendance, bunk maths, timetable and marks in one quiet dashboard. First sync takes 15-30 seconds while Chrome clears Cloudflare; later syncs reuse that window.</p>`,
       actions: [{ label: 'CLOSE', variant: 'primary', onClick: () => App.closeModal() }],
     });
   };
@@ -353,7 +348,7 @@
     App.openModal({
       eyebrow: 'SAVED ACCOUNT',
       title: 'Remove this account?',
-      html: `<p>This deletes the cached attendance snapshot, sync history and auto-sync setting for <strong>${esc(label || 'this account')}</strong> (<code>${esc(roll)}</code>) from this computer. Your ECAP account itself is not affected.</p>`,
+      html: `<p>Deletes cached attendance, history and auto-sync for <strong>${esc(label || 'this account')}</strong> (<code>${esc(roll)}</code>). Your ECAP account is not affected.</p>`,
       actions: [
         { label: 'KEEP IT', variant: 'outline', onClick: () => App.closeModal() },
         {

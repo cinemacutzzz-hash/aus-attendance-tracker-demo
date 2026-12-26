@@ -82,10 +82,10 @@
     App.renderTopbar();
     window.scrollTo({ top: 0, behavior: 'auto' });
     setTimeout(() => {
-      const h = els().dashGreeting;
-      if (h) {
-        h.setAttribute('tabindex', '-1');
-        h.focus({ preventScroll: true });
+      const view = els().viewDashboard;
+      if (view) {
+        view.setAttribute('tabindex', '-1');
+        view.focus({ preventScroll: true });
       }
     }, 40);
   };
@@ -110,6 +110,7 @@
       panel.classList.toggle('is-active', active);
       panel.hidden = !active;
     });
+    els().viewDashboard.dataset.tab = next;
   };
 
   // ---------------------------------------------------------------------
@@ -121,15 +122,17 @@
     const o = summary.overall;
     e.heroPercent.textContent = has ? App.fmtNum(o.percentage) : '--';
     e.heroCaption.textContent = has ? 'OVERALL · ALL SUBJECTS' : 'ATTENDANCE REPORT PENDING';
-    e.heroAdvice.textContent = has ? `${o.advice}.` : 'No attendance report yet — profile and marks still sync.';
+    e.heroAdvice.textContent = has ? `${o.advice}.` : 'No attendance report yet - profile and marks still sync.';
+    e.heroVerdict.textContent = has ? `${o.adviceShort} \u00b7 ${summary.target}%` : 'No report yet';
     e.heroAdvice.className = `hero-advice st-${has ? o.status : 'neutral'}`;
+    e.heroVerdict.className = `hero-verdict st-${has ? o.status : 'neutral'}`;
     e.heroMeterFill.style.width = `${has ? Math.max(0, Math.min(100, o.percentage)) : 0}%`;
     e.heroMeterTarget.style.left = `${summary.target}%`;
-    e.heroLegendCounts.textContent = has ? `${o.attended} / ${o.held} attended` : 'Attendance report pending';
+    e.heroLegendCounts.textContent = has ? `${o.attended} / ${o.held}` : 'Pending';
     e.heroLegendTarget.textContent = `TARGET ${summary.target}%`;
 
     App.prepareButton(e.refreshBtn);
-    e.refreshBtn.querySelector('.btn-label').textContent = snap.demo ? 'REFRESH DEMO' : 'SYNC NOW';
+    e.refreshBtn.querySelector('.btn-label').textContent = snap.demo ? 'REFRESH' : 'SYNC NOW';
     App.prepareButton(e.heroDemoBtn);
     e.heroDemoBtn.querySelector('.btn-label').textContent = 'DEMO';
     e.heroDemoBtn.hidden = Boolean(snap.demo);
@@ -170,9 +173,9 @@
             ? 'PARTIAL SYNC'
             : 'SYNCED';
     const stampParts = [];
-    if (snap.attendanceCarriedFrom) stampParts.push(`Attendance cached ${App.formatRelative(snap.attendanceCarriedFrom)}`);
-    if (snap.syncedAt) stampParts.push(`${sourceLabel} · synced ${App.formatRelative(snap.syncedAt)}`);
-    else stampParts.push(sourceLabel);
+    if (snap.attendanceCarriedFrom) stampParts.push(`cached ${App.formatRelative(snap.attendanceCarriedFrom)}`);
+    if (snap.syncedAt) stampParts.push(`synced ${App.formatRelative(snap.syncedAt)}`);
+    else stampParts.push(sourceLabel.toLowerCase());
     e.heroStamp.textContent = stampParts.join(' · ');
   }
 
@@ -182,9 +185,7 @@
     e.dashDateEyebrow.textContent = (App.formatLongDate(istDate || new Date()) || '').toUpperCase() || 'DASHBOARD';
     const p = snap.profile || {};
     const first = App.displayName(p.name).split(/\s+/)[0] || '';
-    const hour = App.istHour();
-    const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-    e.dashGreeting.textContent = first ? `${greet}, ${first}` : greet;
+    e.dashGreeting.textContent = first || App.displayName(p.name) || 'Welcome';
     const shortBranch = (value) =>
       String(value || '')
         .trim()
@@ -198,13 +199,11 @@
         .replace(/\s+/g, ' ')
         .trim();
     const meta = [];
-    if (state.isDemo) meta.push(`Demo roll ${p.rollNumber || '—'}`);
+    if (state.isDemo) meta.push(p.rollNumber || '-');
     else if (state.roll || p.rollNumber) meta.push(state.roll || p.rollNumber);
-    if (p.course) meta.push(p.course);
     const branchText = shortBranch(p.branch);
     if (branchText) meta.push(branchText);
-    if (p.semester) meta.push(p.semester);
-    e.dashMeta.innerHTML = meta.map((m) => `<span>${esc(m)}</span>`).join('<span class="sep">/</span>');
+    e.dashMeta.innerHTML = meta.map((m) => `<span>${esc(m)}</span>`).join('<span class="sep">·</span>');
     e.dashMeta.title = [p.rollNumber, p.course, p.branch, p.semester].filter(Boolean).join(' · ');
 
     const badges = [];
@@ -433,13 +432,13 @@
       e.selfHealToggle.disabled = !canToggle;
       e.selfHealToggle.setAttribute('aria-label', checked ? 'Turn self-heal off and delete saved password' : 'Turn self-heal on');
       if (e.selfHealSub) {
-        let help = 'Off — sign in once with Self-heal ticked';
+        let help = 'Off — tick Self-heal when signing in';
         if (checked) {
           help = sched.lastSelfHealAt
-            ? `On — last automatic sign-in ${App.formatRelative(sched.lastSelfHealAt)}`
-            : 'On — reconnects expired sessions automatically';
+            ? `On — last ${App.formatRelative(sched.lastSelfHealAt)}`
+            : 'On — reconnects automatically';
         } else if (hasCredential) {
-          help = 'Paused — turn off to delete the saved password';
+          help = 'Paused — turn off to delete password';
         }
         e.selfHealSub.textContent = help;
       }
@@ -819,7 +818,7 @@
       eyebrow: 'SESSION EXPIRED',
       title: 'Reconnect your AUS account',
       html: `
-        <p>${esc((err && err.message) || 'The AUS portal session has expired.')} Automatic checks are paused. Enter your ECAP password once and the tracker will sign in again.</p>
+        <p>${esc((err && err.message) || 'The AUS portal session has expired.')} Automatic checks are paused. Enter your ECAP password to reconnect.</p>
         <label class="modal-field" for="reauthPass">
           <span>ECAP PASSWORD FOR ${esc(String(roll).toUpperCase())}</span>
           <input id="reauthPass" type="password" autocomplete="current-password" maxlength="128" placeholder="Your ECAP password">
@@ -828,7 +827,7 @@
           <input id="reauthRemember" type="checkbox">
           <span class="remember-copy">
             <strong>Turn on Self-heal</strong>
-            <small>Save the password encrypted on the tracker (optional) so future expired sessions reconnect on their own.</small>
+            <small>Encrypted on the tracker · reconnects expired sessions.</small>
           </span>
         </label>
         <p class="modal-error" id="reauthErr" hidden></p>`,

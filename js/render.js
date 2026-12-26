@@ -116,7 +116,7 @@
       <div class="calc" id="calcCard">
         <div class="calc-head">
           <div class="calc-title">
-            <h2>Target planner</h2>
+            <h2><span class="sr-only">Target planner </span>Target</h2>
             <p>Choose the attendance target you need to stay above. The numbers update as you move it.</p>
           </div>
           <div class="calc-target"><span>TARGET</span><strong id="calcTargetBadge">${t}%</strong></div>
