@@ -1,10 +1,12 @@
-/* AUS Tracker — static demo + optional live-backend connector (GitHub Pages).
+/* AUS Tracker — embedded demo + hosted-backend connector (GitHub Pages).
  *
- * Fresh visitors always get the embedded read-only demo, with no password
- * prompt and no floating chrome. A device that previously saved live backend
- * credentials keeps using them. Append ?connect=1 to open the Tracker
- * connector panel explicitly (live mode forwards /api/* cross-origin with
- * HTTP Basic credentials stored only in that browser's localStorage).
+ * Fresh visitors land on the embedded demo with no password prompt and no
+ * floating chrome. Signing in to the tracker (or refreshing a live account)
+ * transparently forwards to the hosted backend and keeps this device live; a
+ * device that previously saved live credentials resumes live directly. Append
+ * ?connect=1 to open the connector panel explicitly (live mode forwards
+ * /api/* cross-origin with optional HTTP Basic credentials stored only in
+ * that browser's localStorage).
  */
 (function () {
   'use strict';
@@ -18,8 +20,13 @@
     base: 'aus-connector-base',
     pass: 'aus-connector-basic',
   };
-  const DEMO_ONLY =
-    'This is the read-only sample dashboard. Open the hosted tracker to connect a live AUS account.';
+  const DEMO_ONLY = API_BACKEND
+    ? 'The tracker is showing the sample demo. Sign in with your ECAP credentials to connect the hosted tracker.'
+    : 'This preview is read-only. Append ?connect=1 to configure a hosted tracker backend.';
+  // Signing in or refreshing from the embedded demo is a live request: forward
+  // it to the hosted backend and switch the device to live mode. Fresh visitors
+  // still land on the demo, but are never blocked by a demo-only error.
+  const LIVE_AUTH_PATHS = new Set(['/api/sync', '/api/aus-login', '/api/refresh']);
 
   function readStore(key) {
     try {
@@ -276,6 +283,29 @@
       if (state.mode === 'live') {
         return liveApi(pathname, url, method, init);
       }
+      if (method === 'POST' && LIVE_AUTH_PATHS.has(pathname) && (API_BACKEND || state.base)) {
+        const base = normalizeBase(state.base || readStore(KEYS.base) || API_BACKEND);
+        if (base) {
+          state.base = base;
+          state.mode = 'live';
+          state.authRejected = false;
+          updateConnectorCopy();
+          const response = await liveApi(pathname, url, method, init);
+          if (response.status === 401) {
+            // A protected backend still needs its tracker password; keep the
+            // demo fallback instead of leaving this device stuck on 401.
+            state.mode = 'demo';
+            state.authRejected = false;
+            writeStore(KEYS.mode, '');
+            updateConnectorCopy();
+            if (panelEls) updateConnectorChrome();
+          } else {
+            writeStore(KEYS.base, base);
+            writeStore(KEYS.mode, 'live');
+          }
+          return response;
+        }
+      }
       if (!demo) return errorJson(503, 'NO_DEMO_DATA', 'No embedded demo snapshot was built into this site.');
       return demoApi(pathname, method, init);
     }
@@ -317,7 +347,7 @@
         : 'Live backend connected';
     }
     if (state.mode === 'live') return 'Enter a backend URL to sync';
-    return 'Read-only demo mode';
+    return API_BACKEND ? 'Demo mode — sign in to connect live' : 'Read-only demo mode';
   }
 
   function injectStyles() {
@@ -362,7 +392,9 @@
     progress.textContent =
       state.mode === 'live'
         ? 'This page is connected to your hosted tracker. Sign in with your ECAP credentials; later syncs reuse the saved portal session.'
-        : 'Read-only sample dashboard. Open the hosted tracker directly to connect a live account — or use the connector panel.';
+        : API_BACKEND
+          ? 'Signing in connects to the hosted tracker. Later syncs reuse the saved portal session while it stays alive.'
+          : 'Read-only preview. Append ?connect=1 to configure a hosted tracker backend.';
   }
 
   function updateConnectorChrome() {
@@ -455,10 +487,9 @@
   }
 
   function mountConnector() {
-    if (panelEls || !document.body) return;
-    // The connector is opt-in: fresh visitors never see a floating badge, a
-    // panel or a password prompt. Open it only with ?connect=1 (or #connect).
-    if (!CONNECT_REQUESTED) return;
+    if (!document.body) return;
+    updateConnectorCopy();
+    if (panelEls || !CONNECT_REQUESTED) return;
     injectStyles();
 
     const panel = document.createElement('section');
@@ -467,7 +498,7 @@
     panel.innerHTML = `
       <div class="aus-head"><strong>Tracker connector</strong><button class="aus-x" type="button" aria-label="Close connector">×</button></div>
       <div class="aus-status"><span class="aus-dot"></span><span class="aus-status-text"></span></div>
-      <p>Optional: forward this page to a hosted tracker backend. Leave the password blank unless that tracker asks for one; it stays only in this browser.</p>
+      <p>Optional: change the hosted backend URL or tracker password. Signing in on the login screen connects the hosted tracker automatically. Leave the password blank unless that backend asks for one; it stays only in this browser.</p>
       <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.up.railway.app"></label>
       <label>Tracker password<input class="aus-pass" type="password" autocomplete="off" spellcheck="false"></label>
       <div class="aus-row">
@@ -503,7 +534,7 @@
     if (state.authRejected) {
       setPanelMessage('This backend requires the tracker password. Enter it above.', 'bad');
     } else if (state.mode !== 'live' && API_BACKEND) {
-      setPanelMessage('Press Save & connect to link the hosted tracker, or close to stay in the demo.', '');
+      setPanelMessage('Sign in on the login screen to connect the hosted tracker, or change the backend here.', '');
     }
   }
 
