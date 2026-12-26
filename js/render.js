@@ -351,7 +351,7 @@
       : '';
     const title =
       c.status === 'unmarked'
-        ? 'No attendance change recorded for this class yet.'
+        ? 'No attendance change was recorded for this class in the sync data.'
         : c.status === 'upcoming'
           ? 'This class has not started yet.'
           : c.status === 'ongoing'
@@ -378,6 +378,28 @@
     return '';
   }
 
+  function syncStamp(view) {
+    const at = view.baselineAt ? new Date(view.baselineAt) : null;
+    if (at && Number.isFinite(at.getTime())) {
+      try {
+        const date = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        }).format(at);
+        const time = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(at);
+        return `${time} IST on ${date.replace(/^(\w+) (\d+) (\w+)$/, '$1, $2 $3')}`;
+      } catch (_) {}
+    }
+    return view.baselineTime ? `${view.baselineTime} IST` : '';
+  }
+
   function daySourceNote(view) {
     if (!view || !view.available) return '';
     if (view.offDay) return '';
@@ -389,10 +411,11 @@
       }
       return 'Calculated from your timetable and the attendance change since the last sync before this day.';
     }
+    const stamp = syncStamp(view);
     if (view.dataReason === 'no-baseline') {
       if (!view.isToday) {
-        if (view.baselineTime) {
-          return `The first sync landed at ${view.baselineTime} IST on ${view.dayName || 'this day'}, after its classes had already started, so they cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.`;
+        if (stamp) {
+          return `The first sync was at ${stamp} — after ${view.dayName || 'this day'}’s classes had already started, so they cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.`;
         }
         return 'No sync was saved before this day began, so its classes cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.';
       }
@@ -405,6 +428,17 @@
       return view.isToday
         ? 'No sync has been recorded for today yet. Sync again after classes are marked.'
         : 'No sync was recorded during this day, so its classes cannot be split into PRESENT / ABSENT.';
+    }
+    // A partial baseline with no usable delta (all zero): the first sync of
+    // the window landed after this day's classes had already happened.
+    if (view.partial) {
+      if (!view.isToday) {
+        const when = stamp ? ` at ${stamp}` : '';
+        return `The first sync for this account was${when} — after ${view.dayName || 'this day'}’s classes had already happened, so they cannot be split into PRESENT / ABSENT. A full day is tracked once a sync is saved before its first class.`;
+      }
+      if (view.baselineTime) {
+        return `First sync for today was at ${view.baselineTime} IST. Sync again after classes so the change can be split into PRESENT / ABSENT.`;
+      }
     }
     return 'No attendance change has been recorded for this day yet.';
   }
@@ -823,9 +857,12 @@
         </section>`;
       })
       .join('');
+    const hasTodayRow = days.some((d) => String(d.day || '').toLowerCase() === today.toLowerCase());
     const note = snapshot.demo
       ? 'Sample weekly timetable for the demo.'
-      : 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover or tap a class for the full name, time, room and faculty.';
+      : hasTodayRow
+        ? 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover or tap a class for the full name, time, room and faculty.'
+        : `Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today (${today}) is a free day — no classes scheduled; hover or tap a class for the full name, time, room and faculty.`;
     return `
       <div class="block-head">
         <h2 class="block-title">Weekly timetable</h2>
@@ -875,13 +912,14 @@
             const fail = /^(F|RA)$/.test(grade) || c.result === 'F';
             const top = /^(O|A\+|A|S)$/.test(grade) && !fail;
             const credits = Number(c.credits) || 0;
+            const pts = !fail && c.gradePoints != null ? ` · ${esc(c.gradePoints)} grade pts` : '';
             return `<div class="course-row">
               <div class="course-main">
                 <span class="course-name">${esc(c.name || 'Course')}</span>
-                <span class="course-code">${esc(c.code || '—')}${c.gradePoints != null ? ` · ${esc(c.gradePoints)} grade pts` : ''}${fail ? ' · BACKLOG' : ''}</span>
+                <span class="course-code">${esc(c.code || '—')}${pts}${fail ? ' · BACKLOG' : ''}</span>
               </div>
               <span class="grade-badge ${fail ? 'is-fail' : top ? 'is-top' : ''}" title="Result: ${esc(c.result || '—')}">${esc(grade)}</span>
-              <span class="course-credits">${esc(credits)} cr</span>
+              <span class="course-credits"${fail ? ' title="The portal lists 0 earned credits for a backlog until it is cleared."' : ''}>${esc(credits)}${fail ? ' earned ' : ' '}cr</span>
             </div>`;
           })
           .join('');
