@@ -1,12 +1,10 @@
-/* AUS Tracker — static demo + live-backend connector (GitHub Pages).
+/* AUS Tracker — static demo + optional live-backend connector (GitHub Pages).
  *
- * In demo mode every same-origin /api/* call is answered from the embedded
- * demo payload so the real frontend runs unchanged without a server.
- *
- * In live mode the same API calls are forwarded (CORS) to the hosted tracker
- * backend (for example the Railway deployment) with HTTP Basic credentials
- * entered by the owner. The password is stored only in this browser's
- * localStorage and is never embedded in this public site.
+ * Fresh visitors always get the embedded read-only demo, with no password
+ * prompt and no floating chrome. A device that previously saved live backend
+ * credentials keeps using them. Append ?connect=1 to open the Tracker
+ * connector panel explicitly (live mode forwards /api/* cross-origin with
+ * HTTP Basic credentials stored only in that browser's localStorage).
  */
 (function () {
   'use strict';
@@ -49,15 +47,26 @@
     }
   }
 
+  const CONNECT_REQUESTED = (() => {
+    try {
+      const params = new URLSearchParams(location.search);
+      return params.get('connect') === '1' || params.get('connect') === 'true' || location.hash === '#connect';
+    } catch (_) {
+      return false;
+    }
+  })();
+
   const state = {
-    mode: readStore(KEYS.mode) || (API_BACKEND ? 'live' : 'demo'),
+    // Demo is the default on every new device. Live mode only resumes when
+    // this browser already saved credentials, or after an explicit connect.
+    mode: readStore(KEYS.mode) === 'live' ? 'live' : 'demo',
     base: normalizeBase(readStore(KEYS.base) || API_BACKEND),
     password: readStore(KEYS.pass) || '',
     authRejected: false,
   };
 
   function isLiveAuthed() {
-    return state.mode === 'live' && Boolean(state.base) && Boolean(state.password);
+    return state.mode === 'live' && Boolean(state.base);
   }
 
   const basicAuth = (password) => {
@@ -185,7 +194,6 @@
     if (!panelEls) return;
     updateConnectorChrome();
     if (state.authRejected) {
-      openPanel(true);
       setPanelMessage('The saved backend password was rejected. Enter it again.', 'bad');
     }
   }
@@ -195,13 +203,6 @@
       return errorJson(400, 'NO_BACKEND', 'Enter the hosted backend URL in the Tracker connector.');
     }
     const authHeader = state.password ? basicAuth(state.password) : '';
-    if (!authHeader && pathname !== '/api/health') {
-      return errorJson(
-        401,
-        'CONNECTOR_AUTH',
-        'Enter the tracker password in the Tracker connector to use the live backend.'
-      );
-    }
 
     const headers = new Headers((init && init.headers) || {});
     headers.set('Accept', 'application/json');
@@ -232,7 +233,7 @@
 
     if (response.status === 401 && pathname === '/api/state' && method === 'GET') {
       // Keep the app on its login screen instead of a native Basic auth prompt.
-      if (authHeader) markAuthRejected(true);
+      markAuthRejected(true);
       return json(emptyLiveState());
     }
     if (response.ok) markAuthRejected(false);
@@ -259,9 +260,6 @@
 
     if (pathname) {
       if (state.mode === 'live') {
-        if (!state.password && pathname === '/api/state' && method === 'GET') {
-          return json(emptyLiveState());
-        }
         return liveApi(pathname, url, method, init);
       }
       if (!demo) return errorJson(503, 'NO_DEMO_DATA', 'No embedded demo snapshot was built into this site.');
@@ -306,10 +304,10 @@
   function connectionSummary() {
     if (isLiveAuthed()) {
       return state.authRejected
-        ? 'Backend password rejected — update it'
-        : 'Backend connected · live mode';
+        ? 'Backend needs a password — enter it below'
+        : 'Live backend connected';
     }
-    if (state.mode === 'live') return 'Connect the backend to sync';
+    if (state.mode === 'live') return 'Enter a backend URL to sync';
     return 'Read-only demo mode';
   }
 
@@ -318,15 +316,9 @@
     const style = document.createElement('style');
     style.id = 'ausConnectorStyles';
     style.textContent = `
-      body{padding-bottom:68px}
-      #ausConnectorPill{position:fixed;left:16px;bottom:16px;z-index:165;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 12px;border:1px solid var(--line-strong,#34343c);border-radius:999px;background:var(--bg-card,#121216);color:var(--text-soft,#c8c8d2);font:600 11px/1.2 inherit;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-      #ausConnectorPill .aus-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      #ausConnectorPill:focus-visible,#ausConnectorPanel button:focus-visible,#ausConnectorPanel input:focus-visible{outline:2px solid var(--accent,#7173ff);outline-offset:2px}
-      #ausConnectorPill .aus-dot{width:8px;height:8px;border-radius:50%;background:var(--warn,#f5a524);flex:none}
-      #ausConnectorPill.is-live .aus-dot{background:var(--good,#22c55e)}
-      #ausConnectorPill.is-error .aus-dot{background:var(--bad,#f43f5e)}
-      #ausConnectorPanel{position:fixed;left:16px;bottom:62px;z-index:170;width:min(372px,calc(100vw - 24px));max-height:calc(100vh - 84px);overflow-y:auto;box-sizing:border-box;padding:16px;border:1px solid var(--line-strong,#34343c);border-radius:14px;background:var(--bg-card,#121216);color:var(--text,#f4f4f6);box-shadow:0 24px 60px rgba(0,0,0,.5);font:400 13px/1.5 inherit}
+      #ausConnectorPanel{position:fixed;left:16px;bottom:16px;z-index:170;width:min(372px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box;padding:16px;border:1px solid var(--line-strong,#34343c);border-radius:14px;background:var(--bg-card,#121216);color:var(--text,#f4f4f6);box-shadow:0 24px 60px rgba(0,0,0,.5);font:400 13px/1.5 inherit}
       #ausConnectorPanel[hidden]{display:none}
+      #ausConnectorPanel button:focus-visible,#ausConnectorPanel input:focus-visible{outline:2px solid var(--accent,#7173ff);outline-offset:2px}
       #ausConnectorPanel .aus-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
       #ausConnectorPanel .aus-head strong{font-size:14px}
       #ausConnectorPanel .aus-x{background:none;border:0;color:var(--text-muted,#9a9aa6);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
@@ -343,7 +335,7 @@
       #ausConnectorPanel .aus-msg{min-height:18px;margin-top:9px;font-size:12px;color:var(--text-soft,#c8c8d2)}
       #ausConnectorPanel .aus-msg.is-ok{color:var(--good,#22c55e)}
       #ausConnectorPanel .aus-msg.is-bad{color:var(--bad,#f43f5e)}
-      @media (max-width:560px){#ausConnectorPill{left:12px;bottom:12px}#ausConnectorPanel{left:12px;bottom:56px}}
+      @media (max-width:560px){#ausConnectorPanel{left:12px;bottom:12px}}
     `;
     document.head.appendChild(style);
   }
@@ -361,7 +353,7 @@
     if (!live) {
       if (note) {
         if (!note.dataset.origHtml) note.dataset.origHtml = note.innerHTML;
-        note.innerHTML = '<strong>Read-only sample.</strong> This GitHub Pages build runs a local demo in your browser. To load real attendance, open the Tracker connector (bottom-left), connect your hosted tracker, then sign in with your roll number and ECAP password.';
+        note.innerHTML = '<strong>Read-only sample.</strong> This GitHub Pages build runs a local demo in your browser. Add <code>?connect=1</code> to the URL to open the Tracker connector and link a hosted tracker.';
       }
       if (progress) {
         if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
@@ -383,21 +375,14 @@
     if (!panelEls) return;
     updateConnectorCopy();
     const live = isLiveAuthed();
-    panelEls.pill.classList.toggle('is-live', live && !state.authRejected);
-    panelEls.pill.classList.toggle('is-error', state.authRejected);
-    panelEls.pill.querySelector('.aus-label').textContent = live
-      ? state.authRejected
-        ? 'BACKEND · RE-ENTER PASSWORD'
-        : 'BACKEND · CONNECTED'
-      : state.mode === 'live'
-        ? 'CONNECT BACKEND'
-        : 'DEMO · CONNECT BACKEND';
     panelEls.panel.classList.toggle('is-live', live && !state.authRejected);
     panelEls.panel.classList.toggle('is-error', state.authRejected);
     panelEls.statusText.textContent = connectionSummary();
     panelEls.base.value = state.base || '';
     panelEls.pass.value = '';
-    panelEls.pass.placeholder = state.password ? 'Saved on this device — enter to change' : 'APP_PASSWORD';
+    panelEls.pass.placeholder = state.password
+      ? 'Saved on this device — enter to change'
+      : 'Optional — only if the backend uses APP_PASSWORD';
     panelEls.demo.textContent = state.mode === 'demo' ? 'Demo is active' : 'Use read-only demo';
     panelEls.demo.disabled = state.mode === 'demo';
   }
@@ -414,23 +399,23 @@
     const typed = panelEls.pass.value;
     const password = typed || state.password;
     if (!base) return setPanelMessage('Enter the https:// backend URL.', 'bad');
-    if (!password) return setPanelMessage('Enter the tracker password (APP_PASSWORD).', 'bad');
     setPanelMessage('Testing the backend connection…', '');
     panelEls.save.disabled = true;
     try {
+      const headers = { Accept: 'application/json' };
+      if (password) headers.Authorization = basicAuth(password);
       const res = await realFetch(`${base}/api/state`, {
         method: 'GET',
-        headers: { Accept: 'application/json', Authorization: basicAuth(password) },
+        headers,
         mode: 'cors',
         credentials: 'omit',
         cache: 'no-store',
       });
       if (res.status === 401) {
-        const local = base === normalizeBase(API_BACKEND);
         return setPanelMessage(
-          local
+          password
             ? 'Password rejected by the tracker backend. Check APP_PASSWORD.'
-            : 'Password rejected (HTTP 401).',
+            : 'This backend requires the tracker password (APP_PASSWORD).',
           'bad'
         );
       }
@@ -445,7 +430,7 @@
       state.mode = 'live';
       state.authRejected = false;
       setPanelMessage('Connected. Reloading the tracker…', 'ok');
-      setTimeout(() => location.reload(), 500);
+      setTimeout(() => { location.href = location.pathname; }, 500);
     } catch (_) {
       setPanelMessage(
         'Could not reach the backend. Check the URL and that this origin is in AUS_ALLOWED_ORIGINS.',
@@ -460,52 +445,47 @@
     writeStore(KEYS.mode, 'demo');
     state.mode = 'demo';
     setPanelMessage('Switching to the embedded demo…', 'ok');
-    setTimeout(() => location.reload(), 250);
+    setTimeout(() => { location.href = location.pathname; }, 250);
   }
 
   function disconnectBackend() {
     writeStore(KEYS.pass, '');
-    writeStore(KEYS.mode, 'live');
+    writeStore(KEYS.mode, 'demo');
     writeStore(KEYS.base, API_BACKEND);
     state.password = '';
     state.base = normalizeBase(API_BACKEND);
-    state.mode = API_BACKEND ? 'live' : 'demo';
+    state.mode = 'demo';
     state.authRejected = false;
-    setPanelMessage('Saved password removed. Reloading…', 'ok');
-    setTimeout(() => location.reload(), 250);
+    setPanelMessage('Back to the read-only demo…', 'ok');
+    setTimeout(() => { location.href = location.pathname; }, 250);
   }
 
   function mountConnector() {
     if (panelEls || !document.body) return;
+    // The connector is opt-in: fresh visitors never see a floating badge, a
+    // panel or a password prompt. Open it only with ?connect=1 (or #connect).
+    if (!CONNECT_REQUESTED) return;
     injectStyles();
-
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.id = 'ausConnectorPill';
-    pill.innerHTML = '<span class="aus-dot"></span><span class="aus-label"></span>';
 
     const panel = document.createElement('section');
     panel.id = 'ausConnectorPanel';
     panel.setAttribute('aria-label', 'Tracker backend connector');
-    panel.hidden = true;
     panel.innerHTML = `
       <div class="aus-head"><strong>Tracker connector</strong><button class="aus-x" type="button" aria-label="Close connector">×</button></div>
       <div class="aus-status"><span class="aus-dot"></span><span class="aus-status-text"></span></div>
-      <p>Live mode forwards this UI to the hosted tracker backend. The Basic auth password stays only in this browser.</p>
+      <p>Optional: forward this UI to your own hosted tracker backend. Leave the password blank unless that backend sets APP_PASSWORD; it stays only in this browser.</p>
       <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.up.railway.app"></label>
       <label>Tracker password<input class="aus-pass" type="password" autocomplete="off" spellcheck="false"></label>
       <div class="aus-row">
         <button class="aus-save is-primary" type="button">Save &amp; connect</button>
         <button class="aus-demo" type="button">Use read-only demo</button>
-        <button class="aus-forget" type="button">Forget password</button>
+        <button class="aus-forget" type="button">Disconnect</button>
       </div>
       <div class="aus-msg" role="status"></div>
     `;
 
-    document.body.appendChild(pill);
     document.body.appendChild(panel);
     panelEls = {
-      pill,
       panel,
       statusText: panel.querySelector('.aus-status-text'),
       base: panel.querySelector('.aus-base'),
@@ -516,7 +496,6 @@
       msg: panel.querySelector('.aus-msg'),
     };
 
-    pill.addEventListener('click', () => openPanel(panel.hidden));
     panel.querySelector('.aus-x').addEventListener('click', () => openPanel(false));
     panelEls.save.addEventListener('click', connectBackend);
     panelEls.demo.addEventListener('click', useDemoMode);
@@ -526,14 +505,11 @@
     });
     updateConnectorChrome();
 
-    const firstRunLive = state.mode === 'live' && !isLiveAuthed();
-    if (firstRunLive || state.authRejected) {
-      openPanel(true);
-      if (state.authRejected) {
-        setPanelMessage('The saved backend password was rejected. Enter it again.', 'bad');
-      } else if (API_BACKEND) {
-        setPanelMessage('Enter the tracker password to go live, or open the read-only demo.', '');
-      }
+    openPanel(true);
+    if (state.authRejected) {
+      setPanelMessage('This backend requires the tracker password. Enter it above.', 'bad');
+    } else if (state.mode !== 'live' && API_BACKEND) {
+      setPanelMessage('Press Save & connect to link the hosted tracker, or close to stay in the demo.', '');
     }
   }
 
