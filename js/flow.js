@@ -20,6 +20,8 @@
     state.settings = res.settings || state.settings || { target: 75 };
     state.scheduler = res.scheduler || {};
     state.selfHeal = res.selfHeal || { enabled: false, credentialStored: false, sessionStored: false };
+    state.authIssue = res.authIssue || null;
+    state.capabilities = res.capabilities || state.capabilities || { hosted: false, relayOnly: false };
     state.chrome = res.chrome || null;
     state.snapshot = res.snapshot || null;
     // Light polls omit history; keep the last full history in that case.
@@ -32,6 +34,8 @@
     if (data.settings) state.settings = data.settings;
     if (data.scheduler) state.scheduler = data.scheduler;
     if (data.selfHeal) state.selfHeal = data.selfHeal;
+    if (data.authIssue !== undefined) state.authIssue = data.authIssue;
+    else if (data.ok && data.snapshot) state.authIssue = null;
     if (data.snapshot) {
       state.snapshot = data.snapshot;
       state.history = Array.isArray(data.history) ? data.history : [];
@@ -376,18 +380,55 @@
     return m ? `in ${h}h ${m}m` : `in ${h}h`;
   }
 
+  const AUTH_REASONS = ['session_expired', 'awaiting_turnstile', 'invalid_credentials'];
+
+  // One shared description of the account's latest sign-in problem. The
+  // server broadcasts and persists it, so every device shows the same state
+  // even when its own request was the one that timed out.
+  App.currentAuthIssue = function currentAuthIssue() {
+    if (state.isDemo) return null;
+    const issue = state.authIssue;
+    if (!issue || !AUTH_REASONS.includes(issue.reason)) return null;
+    if (issue.roll && state.roll && issue.roll !== state.roll) return null;
+    return issue;
+  };
+
   App.isSessionExpired = function isSessionExpired() {
-    const sched = state.scheduler || {};
     if (state.isDemo) return false;
-    if (!['session_expired', 'awaiting_turnstile', 'invalid_credentials'].includes(sched.reason)) return false;
-    return !sched.roll || sched.roll === state.roll;
+    const sched = state.scheduler || {};
+    const activeHere = Boolean(sched.active && sched.roll === state.roll);
+    if (activeHere) return false;
+    if (AUTH_REASONS.includes(sched.reason) && (!sched.roll || sched.roll === state.roll)) return true;
+    return Boolean(App.currentAuthIssue());
   };
 
   App.isAwaitingTurnstile = function isAwaitingTurnstile() {
-    const sched = state.scheduler || {};
     if (state.isDemo) return false;
-    if (sched.reason !== 'awaiting_turnstile') return false;
-    return !sched.roll || sched.roll === state.roll;
+    const sched = state.scheduler || {};
+    if (sched.reason === 'awaiting_turnstile' && (!sched.roll || sched.roll === state.roll)) return true;
+    const issue = App.currentAuthIssue();
+    return Boolean(issue && issue.reason === 'awaiting_turnstile');
+  };
+
+  App.noteAuthErrorFromApi = function noteAuthErrorFromApi(err, roll) {
+    const code = err && err.code;
+    const reason =
+      code === 'TURNSTILE_TIMEOUT'
+        ? 'awaiting_turnstile'
+        : code === 'INVALID_CREDENTIALS'
+          ? 'invalid_credentials'
+          : code === 'SESSION_EXPIRED'
+            ? 'session_expired'
+            : null;
+    if (!reason) return;
+    state.authIssue = {
+      roll: roll || state.roll,
+      code,
+      reason,
+      message: (err && err.message) || '',
+      hint: (err && err.hint) || '',
+      at: new Date().toISOString(),
+    };
   };
 
   App.renderSchedulerUI = function renderSchedulerUI() {
@@ -421,7 +462,7 @@
     } else if (sched.active && sched.roll && sched.roll !== state.roll) {
       sub = `On for ${sched.roll} — turn on to switch to this account`;
     } else if (expired) {
-      sub = awaiting ? 'Paused — waiting for a Turnstile token' : 'Paused — portal session expired';
+      sub = awaiting ? 'Paused — sign in again to resume' : 'Paused — portal session expired';
     }
     e.autoSub.textContent = sub;
 
@@ -447,20 +488,31 @@
     e.sessionBanner.hidden = !expired;
     e.heroReauthBtn.hidden = !expired;
     if (expired) {
-      const who = sched.roll || state.roll || 'this account';
+      const issue = App.currentAuthIssue();
+      const reason = issue ? issue.reason : sched.reason;
+      const who = (issue && issue.roll) || sched.roll || state.roll || 'this account';
+      const relayOnly = Boolean(state.capabilities && state.capabilities.relayOnly);
       if (e.sessionBannerTitle) {
         e.sessionBannerTitle.textContent = awaiting
-          ? 'Waiting for a Turnstile token'
-          : 'Auto-sync is paused';
+          ? 'Sign in again to resume auto-sync'
+          : reason === 'invalid_credentials'
+            ? 'Password needs updating'
+            : 'Auto-sync is paused';
       }
       if (awaiting) {
-        e.sessionBannerText.textContent = `The AUS portal session for ${who} expired. A saved password is ready — run "npm run turnstile:arm" on your home PC and the tracker will sign back in and resume by itself.`;
+        e.sessionBannerText.textContent = relayOnly
+          ? `Automatic checks for ${who} are paused. The AUS portal needs a fresh Cloudflare verification, which this hosted tracker cannot complete by itself — sign in again from a home connection to resume on every device.`
+          : `Automatic checks for ${who} are paused. The AUS portal needs a Cloudflare verification to sign in — sign in again to resume.`;
+      } else if (reason === 'invalid_credentials') {
+        e.sessionBannerText.textContent = `The saved ECAP password for ${who} was rejected, so automatic sign-in is paused. Enter the current password to resume.`;
       } else {
-        e.sessionBannerText.textContent = sched.reason === 'invalid_credentials'
-          ? `The saved ECAP password for ${who} was rejected. Re-enter it to turn self-heal back on.`
-          : `The AUS portal session for ${who} expired, so automatic checks are paused. ${selfHealOn ? 'Self-heal will retry on the next check.' : 'Sign in once more (or turn Self-heal on) to resume.'}`;
+        e.sessionBannerText.textContent = `The AUS portal session for ${who} expired, so automatic checks are paused. ${selfHealOn ? 'Self-heal will retry on the next check.' : 'Sign in once more (or turn Self-heal on) to resume.'}`;
       }
-      e.heroReauthBtn.textContent = awaiting ? 'WAITING FOR TOKEN' : sched.reason === 'invalid_credentials' ? 'UPDATE PASSWORD' : 'RECONNECT';
+      e.heroReauthBtn.textContent = awaiting
+        ? 'SIGN IN AGAIN'
+        : reason === 'invalid_credentials'
+          ? 'UPDATE PASSWORD'
+          : 'RECONNECT';
     }
   };
 
@@ -540,6 +592,12 @@
       const timer = setTimeout(() => controller.abort(), 5000);
       const res = await fetch('/api/health', { headers: { Accept: 'application/json' }, signal: controller.signal });
       clearTimeout(timer);
+      if (res.status === 401) {
+        // The server answered; this is an auth problem for /api/state to report.
+        state.serverDown = false;
+        App.renderConn();
+        return;
+      }
       if (!res.ok) throw new Error('bad health');
       const health = await res.json();
       state.serverDown = false;
@@ -719,6 +777,9 @@
       }
     } catch (err) {
       stopLoginBusy();
+      if (['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(err && err.code)) {
+        App.noteAuthErrorFromApi(err, roll);
+      }
       App.showLoginError(err);
       if (err.code === 'INVALID_CREDENTIALS') {
         e.loginPass.focus();
@@ -789,15 +850,24 @@
         App.toast('info', 'Demo refreshed', 'The sample snapshot was regenerated.');
       } else {
         const sum = App.computeSummary(state.snapshot, state.settings.target);
-        if (sum.stats.hasAttendance) {
+        const carried = state.snapshot && state.snapshot.source === 'portal-cached';
+        if (carried) {
+          App.toast(
+            'warn',
+            'Saved attendance shown',
+            'The portal did not return the attendance report on this check. Your last known report is still shown; profile and marks were refreshed.'
+          );
+        } else if (sum.stats.hasAttendance) {
           App.toast('success', 'Attendance updated', `${sum.overall.percentage}% overall · ${sum.overall.attended} of ${sum.overall.held} classes attended.`);
         } else {
-          App.toast('warn', 'Portal replied without attendance', 'Profile and marks were refreshed, but the attendance report is still unavailable.');
+          App.toast('warn', 'Attendance report not published', 'Profile and marks were refreshed, but the portal did not return an attendance report.');
         }
       }
     } catch (err) {
-      if (!demo && ['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(err.code)) reauthError = err;
-      else App.toastApiError(err, 'Sync failed');
+      if (!demo && ['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(err.code)) {
+        App.noteAuthErrorFromApi(err, state.roll);
+        reauthError = err;
+      } else App.toastApiError(err, 'Sync failed');
     } finally {
       state.busy = null;
       App.setButtonLoading(e.refreshBtn, false);
@@ -814,11 +884,25 @@
   // ---------------------------------------------------------------------
   App.openReauthModal = function openReauthModal(err) {
     const roll = state.roll || 'your account';
+    const code = err && err.code;
+    const awaiting = code === 'TURNSTILE_TIMEOUT';
+    const invalid = code === 'INVALID_CREDENTIALS';
+    const relayOnly = Boolean(state.capabilities && state.capabilities.relayOnly);
+    const issue = App.currentAuthIssue();
+    const detail = (err && App.errorText(err)) || (issue && `${issue.message}${issue.hint ? ` ${issue.hint}` : ''}`) || 'The AUS portal session has expired.';
+    const lead = awaiting
+      ? `${detail} Automatic checks are paused for ${roll}. Sign in again with your ECAP password${relayOnly ? ' from a home connection — this hosted tracker cannot finish the portal’s Cloudflare verification on its own' : ''}.`
+      : invalid
+        ? `${detail} Automatic checks are paused for ${roll}. Enter the current ECAP password to reconnect.`
+        : `${detail} Automatic checks are paused for ${roll}. Enter your ECAP password to reconnect.`;
+    const modalTitle = invalid ? 'Update your AUS password' : awaiting ? 'Verify and reconnect your AUS account' : 'Reconnect your AUS account';
+    const eyebrow = invalid ? 'PASSWORD REJECTED' : awaiting ? 'VERIFICATION REQUIRED' : 'SESSION EXPIRED';
+    const primaryLabel = invalid ? 'UPDATE PASSWORD' : awaiting ? 'SIGN IN AGAIN' : 'RECONNECT';
     App.openModal({
-      eyebrow: 'SESSION EXPIRED',
-      title: 'Reconnect your AUS account',
+      eyebrow,
+      title: modalTitle,
       html: `
-        <p>${esc((err && err.message) || 'The AUS portal session has expired.')} Automatic checks are paused. Enter your ECAP password to reconnect.</p>
+        <p>${esc(lead)}</p>
         <label class="modal-field" for="reauthPass">
           <span>ECAP PASSWORD FOR ${esc(String(roll).toUpperCase())}</span>
           <input id="reauthPass" type="password" autocomplete="current-password" maxlength="128" placeholder="Your ECAP password">
@@ -834,7 +918,7 @@
       actions: [
         { label: 'CANCEL', variant: 'outline', onClick: () => App.closeModal() },
         {
-          label: 'RECONNECT',
+          label: primaryLabel,
           variant: 'primary',
           onClick: async (btn) => {
             const input = $('#reauthPass', els().modal);
@@ -877,6 +961,9 @@
               );
             } catch (e2) {
               App.setButtonLoading(btn, false);
+              if (['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(e2 && e2.code)) {
+                App.noteAuthErrorFromApi(e2, state.roll);
+              }
               if (errEl) {
                 errEl.textContent = App.errorText(e2);
                 errEl.hidden = false;

@@ -437,6 +437,8 @@
     accounts: [],
     scheduler: {},
     selfHeal: { enabled: false, credentialStored: false, sessionStored: false },
+    authIssue: null,
+    capabilities: { hosted: false, relayOnly: false },
     chrome: null,
     busy: null, // null | 'login' | 'refresh' | 'demo' | 'reauth' | 'target' | 'auto' | 'remove' | 'account'
     previewTarget: null,
@@ -453,14 +455,25 @@
   // ---------------------------------------------------------------------
   // API wrapper with friendly errors
   // ---------------------------------------------------------------------
+  // Only the explicitly local dev server should mention `npm start`; hosted
+  // and static-demo visitors get a copy that describes their own connection.
+  App.isLocalTracker = () => {
+    const host = String((window.location && window.location.hostname) || '').toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  };
+
   App.api = async (path, options = {}) => {
     const opts = { method: options.method || 'GET', headers: { Accept: 'application/json' } };
     if (options.body !== undefined) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
     }
+    const isSyncCall = /^\/api\/(sync|refresh|aus-login)\b/.test(path);
+    // Sync requests must outlast the server's own bounded SYNC_TIMEOUT (48 s)
+    // so both devices receive the stable JSON error instead of a browser abort.
+    const timeoutMs = options.timeoutMs || (isSyncCall ? 55000 : 20000);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 200000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     opts.signal = controller.signal;
     let response;
     try {
@@ -468,9 +481,21 @@
     } catch (err) {
       clearTimeout(timeout);
       if (err && err.name === 'AbortError') {
-        throw { code: 'TIMEOUT', message: 'The tracker took too long to respond.', hint: 'The portal may be slow. Wait a moment and try again.' };
+        throw {
+          code: 'TIMEOUT',
+          message: isSyncCall
+            ? 'The tracker did not finish syncing in time.'
+            : 'The tracker took too long to respond.',
+          hint: 'The portal may be slow right now. Wait a moment and try again.',
+        };
       }
-      throw { code: 'NETWORK', message: 'Could not reach the local tracker server.', hint: 'Make sure "npm start" is still running in the terminal, then refresh this page.' };
+      throw {
+        code: 'NETWORK',
+        message: 'Could not reach the tracker server.',
+        hint: App.isLocalTracker()
+          ? 'Make sure "npm start" is still running in the terminal, then refresh this page.'
+          : 'Check your internet connection and make sure the tracker is online, then refresh this page.',
+      };
     }
     clearTimeout(timeout);
     let payload = null;
@@ -494,16 +519,27 @@
     switch (code) {
       case 'INVALID_CREDENTIALS': return 'Those credentials did not work';
       case 'SESSION_EXPIRED': return 'Session expired';
-      case 'TURNSTILE_TIMEOUT': return 'Cloudflare check timed out';
-      case 'LOGIN_TIMEOUT': return 'Portal took too long';
+      case 'TURNSTILE_TIMEOUT': return 'Verification needed to sign in';
+      case 'LOGIN_TIMEOUT': return 'Sign-in took too long';
       case 'PORTAL_UNREACHABLE': return 'Portal unreachable';
       case 'PORTAL_FORBIDDEN': return 'Portal refused the request';
+      case 'PORTAL_ERROR': return 'Portal request failed';
+      case 'SCRAPE_FAILED': return 'Portal data could not be read';
       case 'CHROME_NOT_FOUND': return 'Chrome was not found';
       case 'CHROME_LAUNCH_FAILED': return 'Browser could not start';
       case 'BAD_REQUEST': return 'Check the details';
       case 'NETWORK': return 'Tracker server is not responding';
-      case 'TIMEOUT': return 'That took too long';
-      default: return 'Could not reach the AUS portal';
+      case 'TIMEOUT':
+      case 'SYNC_TIMEOUT': return 'Sync took too long';
+      case 'NOT_FOUND': return 'Account not found';
+      case 'NO_BACKEND': return 'Backend is not connected';
+      case 'DEMO_ONLY': return 'Read-only demo';
+      case 'UNAUTHORIZED': return 'Tracker password required';
+      case 'BACKEND_UNREACHABLE': return 'Backend is unreachable';
+      case 'CORS_ORIGIN': return 'Backend blocked this page';
+      case 'LOGIN_BUSY': return 'Another sign-in is already running';
+      case 'INTERNAL_ERROR': return 'Tracker server error';
+      default: return 'Request failed';
     }
   };
 

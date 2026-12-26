@@ -36,7 +36,9 @@
         App.showLogin();
       }
     } catch (err) {
-      state.serverDown = true;
+      // A JSON error with an HTTP status means the server answered; only a
+      // transport failure means it is down. Auth errors stay auth errors.
+      state.serverDown = !err || !err.status;
       App.showLogin();
       App.renderConn();
       hideSplash();
@@ -65,16 +67,17 @@
   }
 
   function notifyExpired(roll) {
-    const reason = (state.scheduler && state.scheduler.reason) || 'session_expired';
+    const issue = App.currentAuthIssue();
+    const reason = (issue && issue.reason) || (state.scheduler && state.scheduler.reason) || 'session_expired';
     const key = `${roll}:${reason}`;
     if (state._expiredNotified === key) return;
     state._expiredNotified = key;
     if (reason === 'awaiting_turnstile') {
-      App.toast('warn', 'Waiting for a Turnstile token', 'Run npm run turnstile:arm on your home PC — the tracker will sign back in by itself.');
+      App.toast('warn', 'Sign in again to resume', 'The portal needs a fresh Cloudflare verification. Sign in again to keep syncing on every device.');
     } else if (reason === 'invalid_credentials') {
-      App.toast('warn', 'Saved password rejected', 'Re-enter your ECAP password to turn self-heal back on.');
-    } else {
-      App.toast('warn', 'Auto-sync paused', 'The AUS portal session expired. Use Reconnect to sign in again.');
+      App.toast('warn', 'Password needs updating', 'The saved ECAP password was rejected. Enter the current password to resume auto-sync.');
+    } else if (reason === 'session_expired') {
+      App.toast('warn', 'Auto-sync paused', 'The AUS portal session expired. Sign in again with Reconnect.');
     }
   }
 
@@ -82,23 +85,27 @@
     if (!msg || !msg.type) return;
     if (msg.type === 'sync') {
       if (!msg.ok) {
-        if (state.view !== 'dashboard' || state.isDemo || App.isBusy() || state.modalOpen) return;
+        if (state.isDemo) return;
         if (msg.roll && msg.roll !== state.roll) return;
         const code = msg.error && msg.error.code;
+        if (msg.authIssue !== undefined) state.authIssue = msg.authIssue;
         if (code === 'SESSION_EXPIRED' || code === 'TURNSTILE_TIMEOUT' || code === 'INVALID_CREDENTIALS') {
           // Self-heal failed: reflect the paused state right away (the
-          // scheduler event that follows carries the final reason).
+          // scheduler event that follows carries the final reason). This
+          // applies even to a background tab so all devices converge.
+          if (!state.authIssue) App.noteAuthErrorFromApi(msg.error, msg.roll || state.roll);
           const reason = code === 'TURNSTILE_TIMEOUT' ? 'awaiting_turnstile' : code === 'INVALID_CREDENTIALS' ? 'invalid_credentials' : 'session_expired';
           state.scheduler = { ...(state.scheduler || {}), active: false, reason, roll: msg.roll || state.roll, nextRunAt: null, running: false };
           App.renderSchedulerUI();
-          notifyExpired(msg.roll || state.roll);
-        } else if (msg.error) {
+          if (state.view === 'dashboard' && !App.isBusy() && !state.modalOpen) notifyExpired(msg.roll || state.roll);
+        } else if (msg.error && state.view === 'dashboard' && !App.isBusy() && !state.modalOpen) {
           App.toastApiError(msg.error, 'Background sync failed');
         }
         return;
       }
       if (App.isBusy() || state.modalOpen) return;
       if (!msg.roll || msg.roll !== state.roll || state.isDemo) return;
+      state.authIssue = null;
       const before = state.snapshot ? App.computeSummary(state.snapshot, state.settings.target) : null;
       const beforeSource = state.snapshot ? state.snapshot.source : '';
       state.snapshot = msg.snapshot;
@@ -323,9 +330,17 @@
       const now = Date.now();
       if (now - lastReauthModalAt < 400) return;
       lastReauthModalAt = now;
+      const issue = App.currentAuthIssue();
+      const code =
+        issue && issue.reason === 'awaiting_turnstile'
+          ? 'TURNSTILE_TIMEOUT'
+          : issue && issue.reason === 'invalid_credentials'
+            ? 'INVALID_CREDENTIALS'
+            : 'SESSION_EXPIRED';
       App.openReauthModal({
-        code: 'SESSION_EXPIRED',
-        message: 'The AUS portal session has expired.',
+        code,
+        message: (issue && issue.message) || 'The AUS portal session has expired.',
+        hint: (issue && issue.hint) || '',
       });
     };
     e.heroReauthBtn.addEventListener('click', openReauth);

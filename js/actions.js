@@ -126,7 +126,11 @@
   };
 
   App.toastApiError = function toastApiError(err, fallbackTitle) {
-    const title = App.friendlyErrorTitle(err && err.code) || fallbackTitle || 'Something went wrong';
+    const code = err && err.code;
+    const known = code && !/^HTTP_\d+$/.test(code);
+    const title = known
+      ? App.friendlyErrorTitle(code)
+      : fallbackTitle || App.friendlyErrorTitle(code) || 'Something went wrong';
     App.toast('error', title, App.errorText(err || {}));
   };
 
@@ -183,12 +187,17 @@
     const s = App.state;
     const pill = App.els && App.els.connPill;
     if (!pill) return;
+    const local = App.isLocalTracker();
     let text = 'HELPER IDLE';
     let cls = '';
-    let title = 'The private browser starts automatically on your first sync.';
+    let title = local
+      ? 'The private browser starts automatically on your first sync.'
+      : 'The helper browser starts automatically when you sync.';
     if (s.serverDown) {
-      text = 'SERVER OFFLINE';
-      title = 'The local tracker server is not responding. Is "npm start" still running?';
+      text = local ? 'SERVER OFFLINE' : 'TRACKER OFFLINE';
+      title = local
+        ? 'The local tracker server is not responding. Is "npm start" still running?'
+        : 'The tracker server is not responding. Check your internet connection and refresh this page.';
     } else if (s.busy) {
       text = s.view === 'login' ? 'CONNECTING' : 'WORKING';
       cls = 'is-busy';

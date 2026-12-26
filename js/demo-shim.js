@@ -19,7 +19,7 @@
     pass: 'aus-connector-basic',
   };
   const DEMO_ONLY =
-    'This is the read-only demo. Switch the Tracker connector to live mode to use the hosted backend.';
+    'This is the read-only sample dashboard. Open the hosted tracker to connect a live AUS account.';
 
   function readStore(key) {
     try {
@@ -153,8 +153,8 @@
         body = typeof (init && init.body) === 'string' ? JSON.parse(init.body) : {};
       } catch (_) {}
       const rawTarget = Number(body.target);
-      if (!Number.isFinite(rawTarget) || rawTarget < 60 || rawTarget > 95) {
-        return errorJson(400, 'BAD_REQUEST', 'Target must be between 60% and 95%.');
+      if (!Number.isFinite(rawTarget) || rawTarget < 50 || rawTarget > 95) {
+        return errorJson(400, 'BAD_REQUEST', 'Target must be between 50% and 95%.');
       }
       demoSettings = { ...demoSettings, target: Math.round(rawTarget * 100) / 100 };
       return json({
@@ -194,7 +194,7 @@
     if (!panelEls) return;
     updateConnectorChrome();
     if (state.authRejected) {
-      setPanelMessage('The saved backend password was rejected. Enter it again.', 'bad');
+      setPanelMessage('The saved tracker password was rejected. Enter it again.', 'bad');
     }
   }
 
@@ -224,19 +224,33 @@
         signal: init && init.signal,
       });
     } catch (err) {
+      if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
+        return errorJson(
+          504,
+          'TIMEOUT',
+          'The hosted tracker took too long to respond.',
+          'The portal may be slow right now. Wait a moment and try again.'
+        );
+      }
       return errorJson(
         502,
         'BACKEND_UNREACHABLE',
-        `Could not reach the tracker backend at ${state.base}. ${String((err && err.message) || '')}`.trim()
+        'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
       );
     }
 
-    if (response.status === 401 && pathname === '/api/state' && method === 'GET') {
-      // Keep the app on its login screen instead of a native Basic auth prompt.
+    if (response.status === 401) {
+      // Never hand a raw Basic-auth challenge to the browser; the app shows a
+      // normal sign-in error and the connector can update the saved password.
       markAuthRejected(true);
-      return json(emptyLiveState());
+      return errorJson(
+        401,
+        'UNAUTHORIZED',
+        'The hosted tracker rejected the saved password.',
+        'Open the Tracker connector with ?connect=1 and enter the current tracker password.'
+      );
     }
-    if (response.ok) markAuthRejected(false);
+    if (response.ok && pathname !== '/api/health') markAuthRejected(false);
     return response;
   }
 
@@ -273,18 +287,13 @@
   // app's existing 30 s state poll and 45 s health poll refresh live data.
   class PollingEventSource {
     constructor() {
-      this.readyState = 0;
+      // No synthetic open/error events: the app's /api/state and /api/health
+      // polls own connection state, so a fake "open" cannot clear a real
+      // server-down banner.
+      this.readyState = 1;
       this.onopen = null;
       this.onmessage = null;
       this.onerror = null;
-      setTimeout(() => {
-        this.readyState = 1;
-        if (typeof this.onopen === 'function') {
-          try {
-            this.onopen({ type: 'open' });
-          } catch (_) {}
-        }
-      }, 50);
     }
     close() {
       this.readyState = 2;
@@ -347,28 +356,13 @@
   }
 
   function updateConnectorCopy() {
-    const note = document.querySelector('#loginForm .login-note > span:last-child');
     const progress = document.querySelector('#loginForm .progress-sub');
-    const live = state.mode === 'live';
-    if (!live) {
-      if (note) {
-        if (!note.dataset.origHtml) note.dataset.origHtml = note.innerHTML;
-        note.innerHTML = '<strong>Read-only sample.</strong> This GitHub Pages build runs a local demo in your browser. Add <code>?connect=1</code> to the URL to open the Tracker connector and link a hosted tracker.';
-      }
-      if (progress) {
-        if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
-        progress.textContent = 'Opening the sample dashboard…';
-      }
-      return;
-    }
-    if (note) {
-      if (!note.dataset.origHtml) note.dataset.origHtml = note.innerHTML;
-      note.innerHTML = '<strong>Connected to your hosted tracker.</strong> Your ECAP password is used once for this sign-in and never stored. If the hosted server cannot solve Cloudflare Turnstile, run <code>npm run turnstile:arm</code> on your home PC and submit the login within about 4 minutes. Later syncs reuse the saved session without a password.';
-    }
-    if (progress) {
-      if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
-      progress.textContent = 'Signing in through the hosted tracker and reading attendance…';
-    }
+    if (!progress) return;
+    if (!progress.dataset.origText) progress.dataset.origText = progress.textContent;
+    progress.textContent =
+      state.mode === 'live'
+        ? 'This page is connected to your hosted tracker. Sign in with your ECAP credentials; later syncs reuse the saved portal session.'
+        : 'Read-only sample dashboard. Open the hosted tracker directly to connect a live account — or use the connector panel.';
   }
 
   function updateConnectorChrome() {
@@ -382,7 +376,7 @@
     panelEls.pass.value = '';
     panelEls.pass.placeholder = state.password
       ? 'Saved on this device — enter to change'
-      : 'Optional — only if the backend uses APP_PASSWORD';
+      : 'Optional — only if the tracker asks for one';
     panelEls.demo.textContent = state.mode === 'demo' ? 'Demo is active' : 'Use read-only demo';
     panelEls.demo.disabled = state.mode === 'demo';
   }
@@ -414,8 +408,8 @@
       if (res.status === 401) {
         return setPanelMessage(
           password
-            ? 'Password rejected by the tracker backend. Check APP_PASSWORD.'
-            : 'This backend requires the tracker password (APP_PASSWORD).',
+            ? 'Password rejected by the tracker backend. Check the tracker password.'
+            : 'This backend requires the tracker password.',
           'bad'
         );
       }
@@ -433,7 +427,7 @@
       setTimeout(() => { location.href = location.pathname; }, 500);
     } catch (_) {
       setPanelMessage(
-        'Could not reach the backend. Check the URL and that this origin is in AUS_ALLOWED_ORIGINS.',
+        'Could not reach the backend. Check the URL and your connection.',
         'bad'
       );
     } finally {
@@ -473,7 +467,7 @@
     panel.innerHTML = `
       <div class="aus-head"><strong>Tracker connector</strong><button class="aus-x" type="button" aria-label="Close connector">×</button></div>
       <div class="aus-status"><span class="aus-dot"></span><span class="aus-status-text"></span></div>
-      <p>Optional: forward this UI to your own hosted tracker backend. Leave the password blank unless that backend sets APP_PASSWORD; it stays only in this browser.</p>
+      <p>Optional: forward this page to a hosted tracker backend. Leave the password blank unless that tracker asks for one; it stays only in this browser.</p>
       <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.up.railway.app"></label>
       <label>Tracker password<input class="aus-pass" type="password" autocomplete="off" spellcheck="false"></label>
       <div class="aus-row">
