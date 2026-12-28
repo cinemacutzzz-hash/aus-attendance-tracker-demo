@@ -37,7 +37,12 @@
       App.hydrateFromState(res);
       if (!TABS.includes(state.tab)) state.tab = 'overview';
       state.previewTarget = null;
-      if (state.snapshot) {
+      // A pinned failure from a roll that does have an older cache still needs
+      // the login screen + error after reload: the student just tried to sign
+      // in again and was rejected, so silently showing the stale dashboard (or
+      // the previous account on this device) hides why nothing is updating.
+      const pinnedIssue = state.roll === focusRoll ? App.currentAuthIssue() : null;
+      if (state.snapshot && !pinnedIssue) {
         App.showDashboard();
       } else {
         App.showLogin();
