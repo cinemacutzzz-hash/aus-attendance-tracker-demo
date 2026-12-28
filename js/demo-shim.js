@@ -221,6 +221,13 @@
     return true;
   }
 
+  // Mirrors the client's pre-capabilities fallback. A Pages demo visitor's
+  // first live sign-in cannot know the hosted server's advertised sync budget
+  // yet (the demo /api/state is local), so live auth calls use their own
+  // generous bound instead of letting the caller's shorter timer abort one
+  // device with TIMEOUT while the server is still checking the portal.
+  const LIVE_AUTH_TIMEOUT_MS = 185000;
+
   async function liveApi(pathname, url, method, init) {
     if (!state.base) {
       return errorJson(400, 'NO_BACKEND', 'Enter the hosted backend URL in the Tracker connector.');
@@ -234,6 +241,10 @@
     }
     if (authHeader) headers.set('Authorization', authHeader);
 
+    const longCall = LIVE_AUTH_PATHS.has(pathname);
+    const ownController = longCall && typeof AbortController === 'function' ? new AbortController() : null;
+    const ownTimer = ownController ? setTimeout(() => ownController.abort(), LIVE_AUTH_TIMEOUT_MS) : null;
+
     let response;
     try {
       response = await realFetch(`${state.base}${pathname}${url.search}`, {
@@ -244,7 +255,7 @@
         credentials: 'omit',
         cache: 'no-store',
         redirect: 'follow',
-        signal: init && init.signal,
+        signal: ownController ? ownController.signal : init && init.signal,
       });
     } catch (err) {
       if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
@@ -260,6 +271,8 @@
         'BACKEND_UNREACHABLE',
         'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
       );
+    } finally {
+      if (ownTimer) clearTimeout(ownTimer);
     }
 
     if (await isTrackerAuthRejection(response)) {

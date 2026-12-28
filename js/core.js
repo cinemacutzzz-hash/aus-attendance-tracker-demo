@@ -472,9 +472,13 @@
     // Sync requests must outlast the server's own bounded SYNC_TIMEOUT (48 s
     // by default, or whatever the hosted instance advertises in capabilities)
     // so every device receives the stable JSON error instead of one browser
-    // aborting early with a device-side TIMEOUT.
+    // aborting early with a device-side TIMEOUT. Before capabilities are known
+    // (for example the static Pages demo forwarding its first live sign-in),
+    // keep a generous fallback; the server always bounds the real wait.
+    const DEFAULT_SYNC_TIMEOUT_MS = 180000;
     const serverSyncMs = Number(App.state && App.state.capabilities && App.state.capabilities.syncRequestTimeoutMs);
-    const syncBudgetMs = Number.isFinite(serverSyncMs) && serverSyncMs > 0 ? serverSyncMs + 5000 : 55000;
+    const syncBudgetMs =
+      Number.isFinite(serverSyncMs) && serverSyncMs > 0 ? serverSyncMs + 5000 : DEFAULT_SYNC_TIMEOUT_MS;
     const timeoutMs = options.timeoutMs || (isSyncCall ? syncBudgetMs : 20000);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
