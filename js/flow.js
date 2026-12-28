@@ -479,7 +479,11 @@
     if (state.isDemo) sub = 'Not available in demo mode';
     else if (activeHere) {
       if (sched.running) sub = 'Syncing now…';
-      else if (sched.nextRunAt) {
+      else if (sched.resting) sub = `Resting — ${sched.resting.label} · resumes ${sched.resting.resumesDate}`;
+      else if (sched.nextRunAt && sched.nextKind === 'rest-day') {
+        const when = formatDuration(Date.parse(sched.nextRunAt) - Date.now());
+        sub = `Resting — resumes in ${when}`;
+      } else if (sched.nextRunAt) {
         const when = formatDuration(Date.parse(sched.nextRunAt) - Date.now());
         if (sched.nextKind === 'class-end') sub = `After every class · next ${when}`;
         else if (sched.nextKind === 'interval') sub = `After every class · next check ${when}`;
