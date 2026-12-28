@@ -16,7 +16,7 @@
   // State hydration
   // ---------------------------------------------------------------------
   App.hydrateFromState = function hydrateFromState(res) {
-    state.accounts = Array.isArray(res.accounts) ? res.accounts : [];
+    state.accounts = App.filterKnownAccounts(res.accounts);
     state.settings = res.settings || state.settings || { target: 75 };
     state.scheduler = res.scheduler || {};
     state.selfHeal = res.selfHeal || { enabled: false, credentialStored: false, sessionStored: false };
@@ -28,6 +28,11 @@
     if (Array.isArray(res.history)) state.history = res.history;
     state.roll = res.roll || null;
     state.isDemo = Boolean(res.isDemo);
+    // A roll that returns a live snapshot was explicitly requested or opened
+    // on this device, so it belongs in this browser's saved list.
+    if (!state.isDemo && state.snapshot && App.isRoll(App.normalizeRoll(state.roll))) {
+      App.rememberRoll(state.roll);
+    }
   };
 
   function applySyncPayload(data, { demo = false } = {}) {
@@ -46,6 +51,13 @@
       state.isDemo = Boolean(demo);
       state.roll = demo ? 'demo' : (data.account && data.account.roll) || state.roll;
       state.previewTarget = null;
+      if (!demo) {
+        const roll = App.normalizeRoll((data.account && data.account.roll) || state.roll || '');
+        if (App.isRoll(roll)) {
+          App.setActiveRoll(roll);
+          App.rememberRoll(roll);
+        }
+      }
     }
   }
 
@@ -594,7 +606,7 @@
   App.refreshAccounts = async function refreshAccounts() {
     try {
       const data = await App.api('/api/accounts');
-      state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
+      state.accounts = App.filterKnownAccounts(data.accounts);
       App.renderSaved();
       App.renderTopbar();
     } catch (_) {}
@@ -671,6 +683,12 @@
         App.toast('warn', 'Saved account has no snapshot', 'Remove it and connect again to create a fresh one.');
         return;
       }
+      const normalized = App.normalizeRoll(roll);
+      if (App.isRoll(normalized)) {
+        App.rememberRoll(normalized);
+        App.setActiveRoll(normalized);
+      }
+      App.storageSet('aus-auth-focus-roll', '');
       App.hydrateFromState(res);
       state.previewTarget = null;
       App.showDashboard();
@@ -708,10 +726,11 @@
     const stages = hasPassword
       ? [
           [0, 8, 'Opening a private Chrome window…'],
-          [1800, 26, 'Loading the AUS portal login page…'],
-          [6000, 50, 'Clearing the Cloudflare Turnstile check…'],
-          [13000, 76, 'Signing in to ECAP and reading attendance…'],
-          [23000, 92, 'Still working — the portal is responding slowly…'],
+          [2200, 24, 'Preparing the portal login for this roll number…'],
+          [8000, 44, 'Clearing the Cloudflare Turnstile check…'],
+          [26000, 62, 'Signing in to ECAP and reading attendance…'],
+          [60000, 78, 'The portal is responding slowly — still signing in…'],
+          [100000, 90, 'Still working — almost there…'],
         ]
       : [
           [0, 8, 'Checking the open AUS browser session…'],
@@ -792,6 +811,9 @@
       }
     } catch (err) {
       stopLoginBusy();
+      // Keep this roll pinned to the failure so a reload shows the same error
+      // for the same number instead of falling back to a saved account.
+      if (App.isRoll(roll)) App.storageSet('aus-auth-focus-roll', roll);
       if (['SESSION_EXPIRED', 'TURNSTILE_TIMEOUT', 'INVALID_CREDENTIALS'].includes(err && err.code)) {
         App.noteAuthErrorFromApi(err, roll);
       }

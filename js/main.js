@@ -27,11 +27,12 @@
   async function loadInitialState() {
     try {
       // A device that just failed to sign in keeps showing that roll's error
-      // after reload instead of silently reverting to another saved account.
-      const focusRoll = App.storageGet('aus-auth-focus-roll');
-      const statePath = /^[A-Z0-9]{4,20}$/.test(focusRoll || '')
+      // after reload; otherwise ask only for this device's own active roll (or
+      // an unbound login state), never the hosted server's globally last one.
+      const focusRoll = App.normalizeRoll(App.storageGet('aus-auth-focus-roll') || '');
+      const statePath = App.isRoll(focusRoll)
         ? `/api/state?roll=${encodeURIComponent(focusRoll)}`
-        : '/api/state';
+        : App.initialStatePath();
       const [res] = await Promise.all([App.api(statePath), App.pollHealth(), minDelay(850)]);
       App.hydrateFromState(res);
       if (!TABS.includes(state.tab)) state.tab = 'overview';
@@ -250,6 +251,12 @@
       }
       App.setFieldError('roll', '');
       App.hideLoginError();
+      // Editing the roll dismisses any pinned failure for a different number,
+      // so a reload never resurrects an error the student already moved past.
+      const pinned = App.normalizeRoll(App.storageGet('aus-auth-focus-roll') || '');
+      if (pinned && pinned !== App.normalizeRoll(input.value)) {
+        App.storageSet('aus-auth-focus-roll', '');
+      }
     });
 
     e.loginPass.addEventListener('input', () => {

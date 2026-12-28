@@ -27,6 +27,65 @@
   };
 
   App.normalizeRoll = (value) => String(value || '').replace(/\s+/g, '').toUpperCase();
+  App.isRoll = (value) => /^[A-Z0-9]{4,20}$/.test(String(value || ''));
+
+  // Hosted tracker instances keep one shared cache, so the browser must
+  // remember which roll number THIS device connected to and which saved
+  // accounts it has actually used. Otherwise a fresh device could land on
+  // whoever synced last and see someone else's old attendance. Local dev
+  // keeps behaving the same once a login stores these keys.
+  App.knownRolls = () => {
+    try {
+      const parsed = JSON.parse(App.storageGet('aus-known-rolls') || '[]');
+      if (!Array.isArray(parsed)) return [];
+      return Array.from(new Set(parsed.map((r) => App.normalizeRoll(r)).filter(App.isRoll)));
+    } catch (_) {
+      return [];
+    }
+  };
+  App.rememberRoll = (value) => {
+    const roll = App.normalizeRoll(value);
+    if (!App.isRoll(roll)) return;
+    const next = Array.from(new Set([roll, ...App.knownRolls()]));
+    App.storageSet('aus-known-rolls', JSON.stringify(next));
+  };
+  App.forgetRoll = (value) => {
+    const roll = App.normalizeRoll(value);
+    if (!roll) return;
+    App.storageSet('aus-known-rolls', JSON.stringify(App.knownRolls().filter((r) => r !== roll)));
+    if (App.activeRoll() === roll) App.clearActiveRoll();
+    if (App.normalizeRoll(App.storageGet('aus-auth-focus-roll') || '') === roll) {
+      App.storageSet('aus-auth-focus-roll', '');
+    }
+  };
+  App.activeRoll = () => {
+    const roll = App.normalizeRoll(App.storageGet('aus-active-roll') || '');
+    return App.isRoll(roll) ? roll : '';
+  };
+  App.setActiveRoll = (value) => {
+    const roll = App.normalizeRoll(value);
+    if (App.isRoll(roll)) App.storageSet('aus-active-roll', roll);
+  };
+  App.clearActiveRoll = () => {
+    try {
+      window.localStorage.removeItem('aus-active-roll');
+    } catch (_) {
+      App.storageSet('aus-active-roll', '');
+    }
+  };
+  App.filterKnownAccounts = (list) => {
+    const known = new Set(App.knownRolls());
+    return (Array.isArray(list) ? list : []).filter(
+      (a) => a && known.has(App.normalizeRoll(a.roll || a.rollNumber || ''))
+    );
+  };
+  // Never call bare /api/state from a fresh browser: a hosted server answers
+  // that with its globally last-used account. Ask only for this device's roll,
+  // or explicitly for an unbound (login-screen) state.
+  App.initialStatePath = () => {
+    const active = App.activeRoll();
+    return active ? `/api/state?roll=${encodeURIComponent(active)}` : '/api/state?unbound=1';
+  };
 
   App.fmtNum = (value) => {
     const n = Number(value);
