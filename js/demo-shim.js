@@ -205,6 +205,22 @@
     }
   }
 
+  // Only a tracker-gate 401 (HTTP Basic, error.code UNAUTHORIZED) means the
+  // saved Tracker password is wrong. A 401 from /api/sync with
+  // INVALID_CREDENTIALS is the AUS portal rejecting the student's roll +
+  // ECAP password and must reach the app unchanged, exactly like on a device
+  // that opened the hosted tracker directly.
+  async function isTrackerAuthRejection(response) {
+    if (!response || response.status !== 401) return false;
+    try {
+      const data = await response.clone().json();
+      const code = data && data.error && data.error.code;
+      if (code) return code === 'UNAUTHORIZED';
+    } catch (_) {}
+    // Legacy/plain 401 without an API error body is still a tracker gate.
+    return true;
+  }
+
   async function liveApi(pathname, url, method, init) {
     if (!state.base) {
       return errorJson(400, 'NO_BACKEND', 'Enter the hosted backend URL in the Tracker connector.');
@@ -246,7 +262,7 @@
       );
     }
 
-    if (response.status === 401) {
+    if (await isTrackerAuthRejection(response)) {
       // Never hand a raw Basic-auth challenge to the browser; the app shows a
       // normal sign-in error and the connector can update the saved password.
       markAuthRejected(true);
@@ -291,7 +307,7 @@
           state.authRejected = false;
           updateConnectorCopy();
           const response = await liveApi(pathname, url, method, init);
-          if (response.status === 401) {
+          if (await isTrackerAuthRejection(response)) {
             // A protected backend still needs its tracker password; keep the
             // demo fallback instead of leaving this device stuck on 401.
             state.mode = 'demo';
@@ -499,7 +515,7 @@
       <div class="aus-head"><strong>Tracker connector</strong><button class="aus-x" type="button" aria-label="Close connector">×</button></div>
       <div class="aus-status"><span class="aus-dot"></span><span class="aus-status-text"></span></div>
       <p>Optional: change the hosted backend URL or tracker password. Signing in on the login screen connects the hosted tracker automatically. Leave the password blank unless that backend asks for one; it stays only in this browser.</p>
-      <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.up.railway.app"></label>
+      <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.zerops.app"></label>
       <label>Tracker password<input class="aus-pass" type="password" autocomplete="off" spellcheck="false"></label>
       <div class="aus-row">
         <button class="aus-save is-primary" type="button">Save &amp; connect</button>

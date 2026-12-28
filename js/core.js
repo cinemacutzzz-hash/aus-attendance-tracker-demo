@@ -469,9 +469,13 @@
       opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
     }
     const isSyncCall = /^\/api\/(sync|refresh|aus-login)\b/.test(path);
-    // Sync requests must outlast the server's own bounded SYNC_TIMEOUT (48 s)
-    // so both devices receive the stable JSON error instead of a browser abort.
-    const timeoutMs = options.timeoutMs || (isSyncCall ? 55000 : 20000);
+    // Sync requests must outlast the server's own bounded SYNC_TIMEOUT (48 s
+    // by default, or whatever the hosted instance advertises in capabilities)
+    // so every device receives the stable JSON error instead of one browser
+    // aborting early with a device-side TIMEOUT.
+    const serverSyncMs = Number(App.state && App.state.capabilities && App.state.capabilities.syncRequestTimeoutMs);
+    const syncBudgetMs = Number.isFinite(serverSyncMs) && serverSyncMs > 0 ? serverSyncMs + 5000 : 55000;
+    const timeoutMs = options.timeoutMs || (isSyncCall ? syncBudgetMs : 20000);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     opts.signal = controller.signal;
