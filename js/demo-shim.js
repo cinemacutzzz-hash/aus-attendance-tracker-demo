@@ -18,8 +18,18 @@
   const KEYS = {
     mode: 'aus-connector-mode',
     base: 'aus-connector-base',
+    customBase: 'aus-connector-custom-base',
     pass: 'aus-connector-basic',
   };
+  // Older Pages builds baked these URLs in as the default backend. A device
+  // that signed in then has one saved in localStorage; once the baked default
+  // changes, honoring that stale value would keep sending the device to an old
+  // or sleeping deployment and fail with BACKEND_UNREACHABLE.
+  const LEGACY_DEFAULT_BASES = new Set([
+    'https://aus-attendance-tracker.onrender.com',
+    'https://aus-attendance-tracker-production.up.railway.app',
+    'https://app-30e-10000.ny1.zerops.app',
+  ]);
   const DEMO_ONLY = API_BACKEND
     ? 'The tracker is showing the sample demo. Sign in with your ECAP credentials to connect the hosted tracker.'
     : 'This preview is read-only. Append ?connect=1 to configure a hosted tracker backend.';
@@ -63,11 +73,30 @@
     }
   })();
 
+  const BAKED_BACKEND = normalizeBase(API_BACKEND);
+
+  function initialBackend() {
+    const savedCustom = normalizeBase(readStore(KEYS.customBase));
+    if (savedCustom) return savedCustom;
+    const legacy = normalizeBase(readStore(KEYS.base));
+    if (!legacy || legacy === BAKED_BACKEND) return BAKED_BACKEND || legacy;
+    // A URL saved by an older build is either a previous baked default or a
+    // deliberate custom connector URL. Drop previous defaults in favor of the
+    // current build; keep a custom URL and migrate it to its own key so future
+    // baked-default changes leave it alone.
+    if (BAKED_BACKEND && LEGACY_DEFAULT_BASES.has(legacy)) {
+      writeStore(KEYS.base, BAKED_BACKEND);
+      return BAKED_BACKEND;
+    }
+    if (BAKED_BACKEND) writeStore(KEYS.customBase, legacy);
+    return legacy;
+  }
+
   const state = {
     // Demo is the default on every new device. Live mode only resumes when
     // this browser already saved credentials, or after an explicit connect.
     mode: readStore(KEYS.mode) === 'live' ? 'live' : 'demo',
-    base: normalizeBase(readStore(KEYS.base) || API_BACKEND),
+    base: initialBackend(),
     password: readStore(KEYS.pass) || '',
     authRejected: false,
   };
@@ -228,6 +257,20 @@
   // device with TIMEOUT while the server is still checking the portal.
   const LIVE_AUTH_TIMEOUT_MS = 185000;
 
+  function transportErrorJson(status, code, message, hint) {
+    const response = errorJson(status, code, message, hint);
+    response.headers.set('X-AUS-Shim-Transport', '1');
+    return response;
+  }
+
+  function isTransportFailure(response) {
+    return Boolean(
+      response &&
+        response.headers &&
+        response.headers.get('X-AUS-Shim-Transport') === '1'
+    );
+  }
+
   async function liveApi(pathname, url, method, init) {
     if (!state.base) {
       return errorJson(400, 'NO_BACKEND', 'Enter the hosted backend URL in the Tracker connector.');
@@ -259,14 +302,14 @@
       });
     } catch (err) {
       if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
-        return errorJson(
+        return transportErrorJson(
           504,
           'TIMEOUT',
           'The hosted tracker took too long to respond.',
           'The portal may be slow right now. Wait a moment and try again.'
         );
       }
-      return errorJson(
+      return transportErrorJson(
         502,
         'BACKEND_UNREACHABLE',
         'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
@@ -313,14 +356,22 @@
         return liveApi(pathname, url, method, init);
       }
       if (method === 'POST' && LIVE_AUTH_PATHS.has(pathname) && (API_BACKEND || state.base)) {
-        const base = normalizeBase(state.base || readStore(KEYS.base) || API_BACKEND);
+        const base = normalizeBase(state.base || readStore(KEYS.customBase) || BAKED_BACKEND);
         if (base) {
+          const previousMode = state.mode;
           state.base = base;
           state.mode = 'live';
           state.authRejected = false;
           updateConnectorCopy();
           const response = await liveApi(pathname, url, method, init);
-          if (await isTrackerAuthRejection(response)) {
+          if (isTransportFailure(response)) {
+            // A transient network/proxy blip must not persist live mode or a
+            // backend URL, or reloading the page strands the device on the
+            // connection error instead of returning to the working login UI.
+            state.mode = previousMode;
+            updateConnectorCopy();
+            if (panelEls) updateConnectorChrome();
+          } else if (await isTrackerAuthRejection(response)) {
             // A protected backend still needs its tracker password; keep the
             // demo fallback instead of leaving this device stuck on 401.
             state.mode = 'demo';
@@ -329,7 +380,10 @@
             updateConnectorCopy();
             if (panelEls) updateConnectorChrome();
           } else {
-            writeStore(KEYS.base, base);
+            // The baked default is not personal state: it follows each new
+            // Pages build. Only an explicit connector override is persisted.
+            if (base === BAKED_BACKEND) writeStore(KEYS.base, '');
+            else writeStore(KEYS.base, base);
             writeStore(KEYS.mode, 'live');
           }
           return response;
@@ -477,7 +531,8 @@
       if (!res.ok) return setPanelMessage(`Backend answered HTTP ${res.status}.`, 'bad');
       const data = await res.json().catch(() => null);
       if (!data || data.ok !== true) return setPanelMessage('Unexpected reply from the backend.', 'bad');
-      writeStore(KEYS.base, base);
+      writeStore(KEYS.customBase, base === BAKED_BACKEND ? '' : base);
+      writeStore(KEYS.base, base === BAKED_BACKEND ? '' : base);
       writeStore(KEYS.pass, password);
       writeStore(KEYS.mode, 'live');
       state.base = base;
@@ -506,9 +561,10 @@
   function disconnectBackend() {
     writeStore(KEYS.pass, '');
     writeStore(KEYS.mode, 'demo');
-    writeStore(KEYS.base, API_BACKEND);
+    writeStore(KEYS.customBase, '');
+    writeStore(KEYS.base, '');
     state.password = '';
-    state.base = normalizeBase(API_BACKEND);
+    state.base = BAKED_BACKEND;
     state.mode = 'demo';
     state.authRejected = false;
     setPanelMessage('Back to the read-only demo…', 'ok');
