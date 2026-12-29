@@ -170,6 +170,27 @@
       return;
     }
 
+    if (msg.type === 'authIssue') {
+      if (state.isDemo) return;
+      if (msg.roll && state.roll && msg.roll !== state.roll) return;
+      if (msg.authIssue) {
+        state.authIssue = msg.authIssue;
+      } else {
+        if (state.authIssue && (!msg.roll || state.authIssue.roll === msg.roll || state.roll === msg.roll)) {
+          state.authIssue = null;
+        }
+        const sched = state.scheduler || {};
+        if (sched.reason === 'awaiting_turnstile' && (!msg.roll || !sched.roll || sched.roll === msg.roll)) {
+          state.scheduler = { ...sched, reason: null };
+        }
+        const focus = App.normalizeRoll(App.storageGet('aus-auth-focus-roll') || '');
+        if (!focus || focus === msg.roll) App.storageSet('aus-auth-focus-roll', '');
+        if (state.view === 'login' && !App.isBusy()) App.hideLoginError();
+      }
+      if (state.view === 'dashboard') App.renderSchedulerUI();
+      return;
+    }
+
     if (msg.type === 'selfheal') {
       if (msg.roll && state.roll && msg.roll !== state.roll) return;
       if (msg.selfHeal) state.selfHeal = msg.selfHeal;
