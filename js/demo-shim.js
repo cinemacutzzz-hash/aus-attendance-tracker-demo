@@ -287,10 +287,8 @@
     const longCall = LIVE_AUTH_PATHS.has(pathname);
     const ownController = longCall && typeof AbortController === 'function' ? new AbortController() : null;
     const ownTimer = ownController ? setTimeout(() => ownController.abort(), LIVE_AUTH_TIMEOUT_MS) : null;
-
-    let response;
-    try {
-      response = await realFetch(`${state.base}${pathname}${url.search}`, {
+    const upstream = (base) =>
+      realFetch(`${base}${pathname}${url.search}`, {
         method,
         headers,
         body: method === 'GET' || method === 'HEAD' ? undefined : init && init.body,
@@ -300,8 +298,13 @@
         redirect: 'follow',
         signal: ownController ? ownController.signal : init && init.signal,
       });
+
+    let response;
+    try {
+      response = await upstream(state.base);
     } catch (err) {
       if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
+        if (ownTimer) clearTimeout(ownTimer);
         return transportErrorJson(
           504,
           'TIMEOUT',
@@ -309,11 +312,32 @@
           'The portal may be slow right now. Wait a moment and try again.'
         );
       }
-      return transportErrorJson(
-        502,
-        'BACKEND_UNREACHABLE',
-        'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
-      );
+      // A device may still carry an unreachable connector URL from an older
+      // build or a retired deployment. Before giving up, try the built-in
+      // backend once for an idempotent read and, if it answers, migrate the
+      // device to it (clearing the stale URL and its saved tracker password).
+      let recovered = null;
+      if (method === 'GET' && pathname !== '/api/health' && BAKED_BACKEND && state.base !== BAKED_BACKEND) {
+        try {
+          recovered = await upstream(BAKED_BACKEND);
+        } catch (_) {}
+      }
+      if (recovered) {
+        response = recovered;
+        state.base = BAKED_BACKEND;
+        state.password = '';
+        writeStore(KEYS.customBase, '');
+        writeStore(KEYS.base, '');
+        writeStore(KEYS.pass, '');
+        if (panelEls) updateConnectorChrome();
+      } else {
+        if (ownTimer) clearTimeout(ownTimer);
+        return transportErrorJson(
+          502,
+          'BACKEND_UNREACHABLE',
+          'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
+        );
+      }
     } finally {
       if (ownTimer) clearTimeout(ownTimer);
     }
