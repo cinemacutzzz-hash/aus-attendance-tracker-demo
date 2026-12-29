@@ -1212,7 +1212,11 @@ svg {
   border-left: 0;
 }
 .hero-account {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 100%;
+  min-width: 0;
 }
 .avatar {
   display: inline-grid;
@@ -3079,7 +3083,6 @@ mark {
     padding-top: 0;
     border-top: 0;
   }
-  .dash-hero-bottom .hero-account,
   .dash-hero-bottom .hero-stamp {
     display: none;
   }
