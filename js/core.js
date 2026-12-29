@@ -428,7 +428,7 @@
 
   /**
    * Re-phase a server-computed todayView using the browser clock (IST) so
-   * UPCOMING → IN PROGRESS → NOT MARKED transitions happen on time between
+   * UPCOMING → IN PROGRESS → NOT POSTED transitions happen on time between
    * server refreshes. Counts stay those the server calculated.
    */
   App.todayTimePatch = (view, when = new Date()) => {
@@ -446,7 +446,12 @@
       }
       if ((c.status === 'upcoming' || c.status === 'ongoing') && clock.minutes >= end) {
         changed = true;
-        return { ...c, status: 'unmarked', label: view.hasData ? 'NOT MARKED' : 'AWAITING DATA' };
+        return {
+          ...c,
+          status: 'unmarked',
+          awaitingPosting: Boolean(view.hasData),
+          label: view.hasData ? 'NOT POSTED' : 'AWAITING DATA',
+        };
       }
       return c;
     });
