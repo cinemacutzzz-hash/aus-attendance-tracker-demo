@@ -33,7 +33,13 @@
       const statePath = App.isRoll(focusRoll)
         ? `/api/state?roll=${encodeURIComponent(focusRoll)}`
         : App.initialStatePath();
-      const [res] = await Promise.all([App.api(statePath), App.pollHealth(), minDelay(850)]);
+      // Retry brief network/backend blips so a momentary outage does not leave
+      // the device stuck on "Could not reach the hosted tracker backend".
+      const [res] = await Promise.all([
+        App.api(statePath, { retries: 2, retryDelayMs: 900 }),
+        App.pollHealth(),
+        minDelay(850),
+      ]);
       App.hydrateFromState(res);
       if (!TABS.includes(state.tab)) state.tab = 'overview';
       state.previewTarget = null;

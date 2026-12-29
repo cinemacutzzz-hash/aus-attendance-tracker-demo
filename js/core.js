@@ -521,8 +521,8 @@
     return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
   };
 
-  App.api = async (path, options = {}) => {
-    const opts = { method: options.method || 'GET', headers: { Accept: 'application/json' } };
+  async function apiOnce(path, options, method) {
+    const opts = { method, headers: { Accept: 'application/json' } };
     if (options.body !== undefined) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
@@ -581,6 +581,40 @@
       };
     }
     return payload || {};
+  }
+
+  // Transport failures and gateway errors are worth a short retry on
+  // idempotent reads (initial state / polling): a sleeping hosted backend or
+  // a momentary network/CORS/proxy blip should not strand a device on the
+  // connection-error screen. POSTs are never retried automatically.
+  App.isTransientApiError = (err) => {
+    const code = err && err.code;
+    return (
+      code === 'NETWORK' ||
+      code === 'TIMEOUT' ||
+      code === 'BACKEND_UNREACHABLE' ||
+      code === 'HTTP_502' ||
+      code === 'HTTP_503' ||
+      code === 'HTTP_504'
+    );
+  };
+
+  App.api = async (path, options = {}) => {
+    const method = String(options.method || 'GET').toUpperCase();
+    const retries = Math.max(0, Math.min(4, Math.floor(Number(options.retries) || 0)));
+    const maxAttempts = 1 + retries;
+    const retryDelayMs = Math.max(0, Number(options.retryDelayMs) || 900);
+    const idempotent = method === 'GET' || method === 'HEAD';
+    let attempt = 0;
+    for (;;) {
+      try {
+        return await apiOnce(path, options, method);
+      } catch (err) {
+        attempt += 1;
+        if (attempt >= maxAttempts || !idempotent || !App.isTransientApiError(err)) throw err;
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+      }
+    }
   };
 
   App.friendlyErrorTitle = (code) => {
