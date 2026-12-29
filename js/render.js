@@ -340,9 +340,7 @@
       : '';
     const title =
       c.status === 'unmarked'
-        ? c.awaitingPosting
-          ? 'Attendance for this class has not been posted yet. It stays unmarked until the portal posts it and is never guessed as absent.'
-          : 'No attendance has been posted for this class yet.'
+        ? 'No attendance change was recorded for this class in the sync data.'
         : c.status === 'upcoming'
           ? 'This class has not started yet.'
           : c.status === 'ongoing'
@@ -461,7 +459,7 @@
     const bunk = tv.bunk || {};
     const parts = [`${total} class${total === 1 ? '' : 'es'} today`];
     if (pending) parts.push(`${pending} still to come`);
-    if (unmarked) parts.push(`${unmarked} not posted yet`);
+    if (unmarked) parts.push(`${unmarked} not marked yet`);
     if (held && !pending && !unmarked) parts.push('all marked');
 
     const title = held
@@ -703,7 +701,7 @@
           <span class="today-chip is-present"><i></i><strong>${esc(s.present || 0)}</strong> attended today</span>
           <span class="today-chip is-absent"><i></i><strong>${esc(s.absent || 0)}</strong> absent today</span>
           <span class="today-chip is-upcoming"><i></i><strong>${esc((s.upcoming || 0) + (s.ongoing || 0))}</strong> upcoming</span>
-          ${s.unmarked ? `<span class="today-chip is-neutral"><i></i><strong>${esc(s.unmarked)}</strong> not posted</span>` : ''}
+          ${s.unmarked ? `<span class="today-chip is-neutral"><i></i><strong>${esc(s.unmarked)}</strong> not marked</span>` : ''}
           ${bunkChip}
         </div>`
       : '';
