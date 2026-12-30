@@ -412,10 +412,15 @@
   App.isSessionExpired = function isSessionExpired() {
     if (state.isDemo) return false;
     const sched = state.scheduler || {};
-    const activeHere = Boolean(sched.active && sched.roll === state.roll);
+    const enabledRolls = Array.isArray(sched.rolls) && sched.rolls.length ? sched.rolls : sched.roll ? [sched.roll] : [];
+    const activeHere = Boolean(sched.active && enabledRolls.includes(state.roll));
+    const issue = App.currentAuthIssue();
+    // An individual account can still carry its own auth issue while auto-sync
+    // keeps the other accounts running.
+    if (issue) return true;
     if (activeHere) return false;
     if (AUTH_REASONS.includes(sched.reason) && (!sched.roll || sched.roll === state.roll)) return true;
-    return Boolean(App.currentAuthIssue());
+    return false;
   };
 
   App.isAwaitingTurnstile = function isAwaitingTurnstile() {
@@ -462,7 +467,8 @@
     const e = els();
     if (!e.autoToggle) return;
     const sched = state.scheduler || {};
-    const activeHere = Boolean(sched.active && sched.roll === state.roll && !state.isDemo);
+    const enabledRolls = Array.isArray(sched.rolls) && sched.rolls.length ? sched.rolls : sched.roll ? [sched.roll] : [];
+    const activeHere = Boolean(sched.active && enabledRolls.includes(state.roll) && !state.isDemo);
     const expired = App.isSessionExpired();
     const awaiting = App.isAwaitingTurnstile();
     const selfHealOn = Boolean(state.selfHeal && state.selfHeal.enabled && !state.isDemo);
@@ -489,9 +495,10 @@
         else if (sched.nextKind === 'interval') sub = `After every class · next check ${when}`;
         else sub = `Every ${sched.intervalHours}h · next ${when}`;
       } else sub = `After every class while the tracker runs (fallback ${sched.intervalHours}h)`;
+      if (enabledRolls.length > 1) sub = `All ${enabledRolls.length} accounts · ${sub}`;
       if (selfHealOn) sub += ' · self-heal on';
-    } else if (sched.active && sched.roll && sched.roll !== state.roll) {
-      sub = `On for ${sched.roll} — turn on to switch to this account`;
+    } else if (sched.active && enabledRolls.length && !enabledRolls.includes(state.roll)) {
+      sub = `On for ${enabledRolls.length} account${enabledRolls.length === 1 ? '' : 's'} — turn on to include this account`;
     } else if (expired) {
       sub = awaiting ? 'Paused — sign in again to resume' : 'Paused — portal session expired';
     }
@@ -581,7 +588,8 @@
   async function toggleAuto() {
     if (App.isBusy() || state.isDemo || !state.snapshot) return;
     const sched = state.scheduler || {};
-    const stop = Boolean(sched.active && sched.roll === state.roll);
+    const enabledRolls = Array.isArray(sched.rolls) && sched.rolls.length ? sched.rolls : sched.roll ? [sched.roll] : [];
+    const stop = Boolean(sched.active && enabledRolls.includes(state.roll));
     state.busy = 'auto';
     App.renderConn();
     App.renderSchedulerUI();
@@ -593,7 +601,16 @@
       state.scheduler = data.scheduler || {};
       App.renderDashboard();
       if (stop) App.toast('info', 'Auto-sync paused', 'The tracker will no longer refresh in the background.');
-      else App.toast('success', 'Auto-sync on', `The tracker checks the portal right after every class ends (fallback every ${state.scheduler.intervalHours}h).`);
+      else {
+        const count = Array.isArray(state.scheduler.rolls) ? state.scheduler.rolls.length : 1;
+        App.toast(
+          'success',
+          'Auto-sync on',
+          count > 1
+            ? `All ${count} accounts are checked right after every class ends (fallback every ${state.scheduler.intervalHours}h).`
+            : `The tracker checks the portal right after every class ends (fallback every ${state.scheduler.intervalHours}h).`
+        );
+      }
     } catch (err) {
       App.toastApiError(err, 'Could not update auto-sync');
     } finally {
