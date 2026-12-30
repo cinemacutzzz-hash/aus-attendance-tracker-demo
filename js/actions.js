@@ -45,7 +45,6 @@
       heroLegendCounts: byId('heroLegendCounts'),
       heroLegendTarget: byId('heroLegendTarget'),
       refreshBtn: byId('refreshBtn'),
-      heroDemoBtn: byId('heroDemoBtn'),
       heroReauthBtn: byId('heroReauthBtn'),
       autoRow: byId('autoRow'),
       selfHealRow: byId('selfHealRow'),
@@ -53,6 +52,8 @@
       selfHealToggle: byId('selfHealToggle'),
       selfHealSub: byId('selfHealSub'),
       loginRemember: byId('loginRemember'),
+      loginRememberRow: byId('loginRememberRow'),
+      loginRememberHint: byId('loginRememberHint'),
       sessionBannerTitle: byId('sessionBannerTitle'),
       autoSub: byId('autoSub'),
       heroAvatar: byId('heroAvatar'),
@@ -188,24 +189,24 @@
     const pill = App.els && App.els.connPill;
     if (!pill) return;
     const local = App.isLocalTracker();
-    let text = 'HELPER IDLE';
+    let text = 'OFFLINE';
     let cls = '';
     let title = local
-      ? 'The private browser starts automatically on your first sync.'
-      : 'The helper browser starts automatically when you sync.';
+      ? 'The tracker connects to the portal when you sign in.'
+      : 'Not connected to the tracker server yet.';
     if (s.serverDown) {
       text = local ? 'SERVER OFFLINE' : 'TRACKER OFFLINE';
       title = local
         ? 'The local tracker server is not responding. Is "npm start" still running?'
         : 'The tracker server is not responding. Check your internet connection and refresh this page.';
     } else if (s.busy) {
-      text = s.view === 'login' ? 'CONNECTING' : 'WORKING';
+      text = s.view === 'login' ? 'SIGNING IN' : 'SYNCING';
       cls = 'is-busy';
-      title = 'The automated browser is working on your sync.';
+      title = 'Talking to the AUS portal for your sync.';
     } else if (s.chrome && s.chrome.connected) {
-      text = 'HELPER READY';
+      text = 'PORTAL READY';
       cls = 'is-ready';
-      title = 'The private automated Chrome window is open and signed in. It is reused for faster syncs.';
+      title = 'The tracker is connected to the AUS portal and ready to sync.';
     }
     App.els.connText.textContent = text;
     pill.className = `conn-pill ${cls}`.trim();
@@ -222,7 +223,7 @@
     const list = App.els.savedList;
     App.els.savedCount.textContent = `${accounts.length} SAVED`;
     if (!accounts.length) {
-      list.innerHTML = `<p class="saved-empty">No accounts saved yet.</p><p class="saved-demo-hint">${icon('lock')} Only cached attendance is kept in this browser — never your password.</p>`;
+      list.innerHTML = `<p class="saved-empty">No saved accounts on this device yet.</p><p class="saved-demo-hint">${icon('lock')} Accounts you sign in with here are listed for quick switching — no password is stored in this browser.</p>`;
       return;
     }
     const rows = accounts
@@ -241,7 +242,7 @@
         </div>`;
       })
       .join('');
-    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Cached locally · opt-in passwords encrypted on the tracker.</p>`;
+    list.innerHTML = `${rows}<p class="saved-demo-hint">${icon('lock')} Cached on the tracker · opt-in passwords are encrypted.</p>`;
   };
 
   // ---------------------------------------------------------------------
@@ -254,11 +255,6 @@
     input.setAttribute('aria-invalid', message ? 'true' : 'false');
     err.textContent = message || '';
     err.hidden = !message;
-  };
-
-  App.clearFieldErrors = function clearFieldErrors() {
-    App.setFieldError('roll', '');
-    App.setFieldError('pass', '');
   };
 
   App.hideLoginError = function hideLoginError() {
@@ -331,12 +327,13 @@
         eyebrow: 'PRIVACY',
         title: 'Your password stays yours.',
         html: `
-          <p>Runs on your own tracker and talks only to <code>info.aec.edu.in/aus</code>. Nothing goes to a third party.</p>
+          <p>Talks only to <code>info.aec.edu.in/aus</code> for your attendance, profile and marks. Nothing goes to a third party.</p>
           <ul>
-            <li><strong>Password:</strong> held in memory for one sync. Never logged, never saved in the browser, and never written to disk unless <strong>Self-heal</strong> is ticked - then encrypted (AES-256-GCM) in <code>.data/secrets.json</code> until you turn Self-heal off.</li>
-            <li><strong>Local data:</strong> snapshot, profile, marks, history and target in <code>.data/store.json</code>.</li>
-            <li><strong>Browser:</strong> own profile in <code>.data/chrome-profile</code>; encrypted portal cookies in <code>.data/secrets.json</code>; <code>.data/chrome.json</code> locks the session to one roll number.</li>
-            <li><strong>Delete:</strong> removing an account deletes its snapshot, history, password and session. Delete <code>.data</code> to erase everything.</li>
+            <li><strong>Password:</strong> held in memory for one sync. Never logged, never saved in the browser, and never written to disk unless <strong>Auto-reconnect</strong> is ticked - then encrypted (AES-256-GCM) on the tracker until you turn it off.</li>
+            <li><strong>Account data:</strong> snapshot, profile, marks, history and target are cached on the tracker server so your dashboard works on every device you sign in from.</li>
+            <li><strong>Portal session:</strong> encrypted portal cookies are kept on the tracker server so automatic syncs reuse your signed-in session.</li>
+            <li><strong>Delete:</strong> removing an account clears its cached data, history and saved password from the tracker. Your ECAP account is not affected.</li>
+            <li><strong>This browser:</strong> only keeps your theme and the rolls opened on this device. No password is ever stored in the browser.</li>
           </ul>
           <p>Unofficial · use only your own ECAP account.</p>`,
         actions: [{ label: 'GOT IT', variant: 'primary', onClick: () => App.closeModal() }],
@@ -347,8 +344,8 @@
       eyebrow: 'ABOUT',
       title: 'Built for the 75% line.',
       html: `
-        <p>Unofficial companion for Aditya University AUS students. Signs in to ECAP in a private automated Chrome window.</p>
-        <p>Attendance, bunk maths, timetable and marks in one quiet dashboard. First sync takes 15-30 seconds while Chrome clears Cloudflare; later syncs reuse that window.</p>`,
+        <p>Unofficial companion for Aditya University AUS students. Signs in to ECAP for you and keeps your attendance in sync automatically.</p>
+        <p>Attendance, bunk maths, timetable and marks in one quiet dashboard. The first sync takes 15-30 seconds while the portal verifies your session; later syncs are faster.</p>`,
       actions: [{ label: 'CLOSE', variant: 'primary', onClick: () => App.closeModal() }],
     });
   };

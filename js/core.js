@@ -140,17 +140,6 @@
     }
   };
 
-  App.formatClock = (ts) => {
-    if (!ts) return '';
-    const d = new Date(ts);
-    if (Number.isNaN(d.getTime())) return '';
-    try {
-      return new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(d);
-    } catch (_) {
-      return d.toLocaleTimeString();
-    }
-  };
-
   App.formatRelative = (ts) => {
     if (!ts) return 'never';
     const d = new Date(ts);
@@ -191,21 +180,6 @@
     if (!s) return '';
     if (s !== s.toUpperCase()) return s;
     return s.toLowerCase().replace(/(^|[\s'’.-])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
-  };
-
-  // The tracker's attendance day always runs on IST (Asia/Kolkata), even when
-  // the browser is set to another timezone (greeting, today row highlight).
-  App.istHour = () => {
-    try {
-      const hour = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        hourCycle: 'h23',
-      }).format(new Date());
-      const n = Number(hour);
-      if (Number.isFinite(n)) return n % 24;
-    } catch (_) {}
-    return new Date().getHours();
   };
 
   // ---------------------------------------------------------------------
@@ -527,7 +501,7 @@
       opts.headers['Content-Type'] = 'application/json';
       opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
     }
-    const isSyncCall = /^\/api\/(sync|refresh|aus-login)\b/.test(path);
+    const isSyncCall = /^\/api\/(sync|refresh)\b/.test(path);
     // Sync requests must outlast the server's own bounded SYNC_TIMEOUT (48 s
     // by default, or whatever the hosted instance advertises in capabilities)
     // so every device receives the stable JSON error instead of one browser

@@ -87,6 +87,7 @@
     App.renderTopbar();
     App.renderSaved();
     App.renderConn();
+    if (App.syncRememberControl) App.syncRememberControl();
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -153,9 +154,6 @@
 
     App.prepareButton(e.refreshBtn);
     e.refreshBtn.querySelector('.btn-label').textContent = snap.demo ? 'REFRESH' : 'SYNC NOW';
-    App.prepareButton(e.heroDemoBtn);
-    e.heroDemoBtn.querySelector('.btn-label').textContent = 'DEMO';
-    e.heroDemoBtn.hidden = Boolean(snap.demo);
 
     const p = snap.profile || {};
     e.heroAvatar.textContent = App.initials(p.name, snap.demo ? p.rollNumber : state.roll);
@@ -242,7 +240,8 @@
       badges.push('<span class="badge badge-warn">REPORT PENDING</span>');
     }
     const sched = state.scheduler || {};
-    if (!snap.demo && sched.active && sched.roll === state.roll) {
+    const enabledRolls = Array.isArray(sched.rolls) && sched.rolls.length ? sched.rolls : sched.roll ? [sched.roll] : [];
+    if (!snap.demo && sched.active && enabledRolls.includes(state.roll)) {
       badges.push('<span class="badge badge-good">AUTO-SYNC ON</span>');
     }
     e.dashBadges.innerHTML = badges.join('');
@@ -496,7 +495,7 @@
         else sub = `Every ${sched.intervalHours}h · next ${when}`;
       } else sub = `After every class while the tracker runs (fallback ${sched.intervalHours}h)`;
       if (enabledRolls.length > 1) sub = `All ${enabledRolls.length} accounts · ${sub}`;
-      if (selfHealOn) sub += ' · self-heal on';
+      if (selfHealOn) sub += ' · auto-reconnect on';
     } else if (sched.active && enabledRolls.length && !enabledRolls.includes(state.roll)) {
       sub = `On for ${enabledRolls.length} account${enabledRolls.length === 1 ? '' : 's'} — turn on to include this account`;
     } else if (expired) {
@@ -509,15 +508,15 @@
       const checked = selfHealOn && hasCredential;
       e.selfHealToggle.setAttribute('aria-checked', checked ? 'true' : 'false');
       e.selfHealToggle.disabled = !canToggle;
-      e.selfHealToggle.setAttribute('aria-label', checked ? 'Turn self-heal off and delete saved password' : 'Turn self-heal on');
+      e.selfHealToggle.setAttribute('aria-label', checked ? 'Turn auto-reconnect off and delete saved password' : 'Turn auto-reconnect on');
       if (e.selfHealSub) {
-        let help = 'Off — tick Self-heal when signing in';
+        let help = 'Off — tick Auto-reconnect when signing in';
         if (checked) {
           help = sched.lastSelfHealAt
             ? `On — last ${App.formatRelative(sched.lastSelfHealAt)}`
             : 'On — reconnects automatically';
         } else if (hasCredential) {
-          help = 'Paused — turn off to delete password';
+          help = 'Paused — turn off to delete saved password';
         }
         e.selfHealSub.textContent = help;
       }
@@ -544,7 +543,7 @@
       } else if (reason === 'invalid_credentials') {
         e.sessionBannerText.textContent = `The saved ECAP password for ${who} was rejected, so automatic sign-in is paused. Enter the current password to resume.`;
       } else {
-        e.sessionBannerText.textContent = `The AUS portal session for ${who} expired, so automatic checks are paused. ${selfHealOn ? 'Self-heal will retry on the next check.' : 'Sign in once more (or turn Self-heal on) to resume.'}`;
+        e.sessionBannerText.textContent = `The AUS portal session for ${who} expired, so automatic checks are paused. ${selfHealOn ? 'Auto-reconnect will retry on the next check.' : 'Sign in once more (or turn Auto-reconnect on) to resume.'}`;
       }
       e.heroReauthBtn.textContent = awaiting
         ? 'SIGN IN AGAIN'
@@ -570,13 +569,13 @@
       App.renderDashboard();
       App.toast(
         turnOn ? 'success' : 'info',
-        turnOn ? 'Self-heal on' : 'Self-heal off',
+        turnOn ? 'Auto-reconnect on' : 'Auto-reconnect off',
         turnOn
           ? 'If the ECAP session expires, the tracker will sign back in automatically.'
           : 'The saved ECAP password was removed. Reconnect manually if the session expires.'
       );
     } catch (err) {
-      App.toastApiError(err, 'Could not update self-heal');
+      App.toastApiError(err, 'Could not update auto-reconnect');
     } finally {
       state.busy = null;
       App.renderConn();
@@ -746,15 +745,15 @@
     e.progressBar.style.width = '8%';
     const stages = hasPassword
       ? [
-          [0, 8, 'Opening a private Chrome window…'],
-          [2200, 24, 'Preparing the portal login for this roll number…'],
-          [8000, 44, 'Clearing the Cloudflare Turnstile check…'],
+          [0, 8, 'Connecting to the AUS portal…'],
+          [2200, 24, 'Preparing the sign-in for this roll number…'],
+          [8000, 44, 'Completing the Cloudflare security check…'],
           [26000, 62, 'Signing in to ECAP and reading attendance…'],
           [60000, 78, 'The portal is responding slowly — still signing in…'],
           [100000, 90, 'Still working — almost there…'],
         ]
       : [
-          [0, 8, 'Checking the open AUS browser session…'],
+          [0, 8, 'Checking your active AUS session…'],
           [1500, 34, 'Reading attendance, profile and marks from ECAP…'],
           [7000, 70, 'Still reading — the portal is responding slowly…'],
           [16000, 92, 'Almost there — waiting for the portal to finish…'],
@@ -822,6 +821,7 @@
       applySyncPayload(data, { demo: false });
       await App.refreshAccounts();
       e.loginPass.value = '';
+      if (App.syncRememberControl) App.syncRememberControl();
       App.pollHealth();
       App.showDashboard();
       const sum = App.computeSummary(state.snapshot, state.settings.target);
@@ -868,7 +868,7 @@
       state.isDemo = true;
       state.previewTarget = null;
       App.showDashboard();
-      App.toast('info', 'Demo mode', 'These are sample numbers — nothing was sent to the AUS portal. Switch back any time from the saved accounts list.');
+      App.toast('info', 'Demo mode', 'These are sample numbers — nothing was sent to the AUS portal. Use EXIT DEMO in the top bar to return to sign in.');
     } catch (err) {
       App.toastApiError(err, 'Could not open the demo');
     } finally {
@@ -890,7 +890,6 @@
     state.busy = 'refresh';
     App.renderConn();
     App.setButtonLoading(e.refreshBtn, true);
-    if (e.heroDemoBtn) e.heroDemoBtn.disabled = true;
     if (e.heroReauthBtn) e.heroReauthBtn.disabled = true;
     App.renderSchedulerUI();
     let reauthError = null;
@@ -929,7 +928,6 @@
     } finally {
       state.busy = null;
       App.setButtonLoading(e.refreshBtn, false);
-      if (e.heroDemoBtn) e.heroDemoBtn.disabled = false;
       if (e.heroReauthBtn) e.heroReauthBtn.disabled = false;
       App.renderConn();
       if (state.view === 'dashboard') App.renderSchedulerUI();
@@ -951,11 +949,12 @@
       (issue && `${issue.message}${issue.hint ? ` ${issue.hint}` : ''}`) ||
       (err && App.errorText(err)) ||
       'The AUS portal session has expired.';
-    const lead = awaiting
-      ? `${detail} Automatic checks are paused for ${roll}. Sign in again with your ECAP password${relayOnly ? ' from a home connection — this hosted tracker cannot finish the portal’s Cloudflare verification on its own' : ''}.`
+    const resume = awaiting
+      ? `Sign in again with your ECAP password${relayOnly ? ' from a home connection — this hosted tracker cannot finish the portal’s Cloudflare verification on its own' : ''}.`
       : invalid
-        ? `${detail} Automatic checks are paused for ${roll}. Enter the current ECAP password to reconnect.`
-        : `${detail} Automatic checks are paused for ${roll}. Enter your ECAP password to reconnect.`;
+        ? `Enter the current ECAP password for ${roll} to reconnect.`
+        : `Enter your ECAP password for ${roll} to reconnect.`;
+    const lead = `${detail} ${resume}`;
     const modalTitle = invalid ? 'Update your AUS password' : awaiting ? 'Verify and reconnect your AUS account' : 'Reconnect your AUS account';
     const eyebrow = invalid ? 'PASSWORD REJECTED' : awaiting ? 'VERIFICATION REQUIRED' : 'SESSION EXPIRED';
     const primaryLabel = invalid ? 'UPDATE PASSWORD' : awaiting ? 'SIGN IN AGAIN' : 'RECONNECT';
@@ -971,7 +970,7 @@
         <label class="remember-row remember-row-modal" for="reauthRemember">
           <input id="reauthRemember" type="checkbox">
           <span class="remember-copy">
-            <strong>Turn on Self-heal</strong>
+            <strong>Turn on Auto-reconnect</strong>
             <small>Encrypted on the tracker · reconnects expired sessions.</small>
           </span>
         </label>
@@ -1043,9 +1042,4 @@
       if (input) input.focus();
     }, 50);
   };
-
-  // Expose helpers used by main.js and SSE handling
-  App._applySyncPayload = applySyncPayload;
-  App._clearProgressTimers = clearProgressTimers;
-  App._renderHero = renderHero;
 })();

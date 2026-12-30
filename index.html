@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=40e7c48586">
   <link rel="preload" href="fonts/inter-latin.woff2?v=1795f65060" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jetbrains-mono-latin.woff2?v=4f27206c4b" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=21288cc1e0">
+  <link rel="stylesheet" href="styles.css?v=dc0fdef4ac">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -35,8 +35,8 @@
     </button>
 
     <div class="topbar-right">
-      <span class="conn-pill" id="connPill" title="Local browser helper status">
-        <span class="dot"></span><span id="connText">HELPER IDLE</span>
+      <span class="conn-pill" id="connPill" title="Tracker connection status">
+        <span class="dot"></span><span id="connText">OFFLINE</span>
       </span>
       <span class="top-account" id="topAccount" hidden>
         <span class="top-account-name" id="topAccountName"></span>
@@ -66,7 +66,7 @@
       </aside>
 
       <div class="login-panel">
-        <p class="panel-eyebrow">CONNECT YOUR ACCOUNT</p>
+        <p class="panel-eyebrow">SIGN IN TO YOUR ACCOUNT</p>
 
         <form id="loginForm" novalidate autocomplete="on">
           <div class="field-row">
@@ -76,21 +76,22 @@
             </label>
             <label class="underline-field password-field" for="loginPass">
               <span>ECAP password</span>
-              <input id="loginPass" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Optional if signed in" aria-describedby="loginPassErr">
+              <input id="loginPass" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Your ECAP portal password" aria-describedby="loginPassErr loginPassHint">
               <button class="pass-toggle" id="passToggle" type="button" aria-label="Show password" aria-pressed="false">
                 <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.2 4.2M6.3 6.3A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
               </button>
             </label>
           </div>
+          <p class="field-hint" id="loginPassHint">Only needed the first time, or after your session expires.</p>
           <p class="field-error" id="loginRollErr" hidden></p>
           <p class="field-error" id="loginPassErr" hidden></p>
 
-          <label class="remember-row" for="loginRemember">
-            <input id="loginRemember" type="checkbox">
+          <label class="remember-row is-disabled" id="loginRememberRow" for="loginRemember">
+            <input id="loginRemember" type="checkbox" disabled>
             <span class="remember-copy">
-              <strong>Self-heal</strong>
-              <small>Encrypted · optional</small>
+              <strong>Auto-reconnect</strong>
+              <small id="loginRememberHint">Enter your ECAP password to save it encrypted</small>
             </span>
           </label>
 
@@ -103,15 +104,15 @@
           <div class="login-actions">
             <button class="btn btn-outline" id="demoBtn" type="button">TRY DEMO</button>
             <button class="btn btn-primary" id="loginBtn" type="submit">
-              <span class="btn-label">CONNECT</span>
+              <span class="btn-label">SIGN IN</span>
               <span class="btn-spinner" aria-hidden="true"></span>
             </button>
           </div>
 
           <div class="login-progress" id="loginProgress" hidden aria-live="polite">
             <div class="progress-track"><span id="progressBar"></span></div>
-            <p class="progress-text" id="progressText">Starting the private browser window…</p>
-            <p class="progress-sub">A private Chrome window clears Cloudflare on first run, then stays open for faster syncs.</p>
+            <p class="progress-text" id="progressText">Connecting to the AUS portal…</p>
+            <p class="progress-sub">The first sign-in can take 15–30 seconds while the portal verifies your session.</p>
           </div>
         </form>
 
@@ -185,7 +186,6 @@
                 <span class="btn-label">SYNC NOW</span>
                 <span class="btn-spinner" aria-hidden="true"></span>
               </button>
-              <button class="btn btn-outline btn-sm" id="heroDemoBtn" type="button">DEMO</button>
               <button class="btn btn-outline btn-sm" id="heroReauthBtn" type="button" hidden>RECONNECT</button>
             </div>
 
@@ -200,12 +200,12 @@
             </div>
 
             <div class="auto-row selfheal-row" id="selfHealRow">
-              <button class="switch" id="selfHealToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle self-heal">
+              <button class="switch" id="selfHealToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle auto-reconnect">
                 <span class="switch-thumb"></span>
               </button>
               <div class="auto-copy">
-                <span class="auto-title">SELF-HEAL</span>
-                <span class="auto-sub" id="selfHealSub">Off — reconnect manually if the session expires</span>
+                <span class="auto-title">AUTO-RECONNECT</span>
+                <span class="auto-sub" id="selfHealSub">Off — sign in again if the session expires</span>
               </div>
             </div>
           </div>
@@ -280,12 +280,12 @@
     <div class="noscript">AUS Tracker needs JavaScript to talk to the attendance server.</div>
   </noscript>
 
-  <script src="js/demo-data.js?v=08d6f17953" defer></script>
-  <script src="js/demo-shim.js?v=6ed92880f9" defer></script>
-  <script src="js/core.js?v=95ca6ac584" defer></script>
+  <script src="js/demo-data.js?v=70823b0f4a" defer></script>
+  <script src="js/demo-shim.js?v=5b4dba6435" defer></script>
+  <script src="js/core.js?v=0b7238de9e" defer></script>
   <script src="js/render.js?v=de7ad49996" defer></script>
-  <script src="js/actions.js?v=ee9cbd760b" defer></script>
-  <script src="js/flow.js?v=6c5b57aff3" defer></script>
-  <script src="js/main.js?v=2fbc6723be" defer></script>
+  <script src="js/actions.js?v=e4857ffa1d" defer></script>
+  <script src="js/flow.js?v=5ce318cd24" defer></script>
+  <script src="js/main.js?v=53398d8e78" defer></script>
 </body>
 </html>

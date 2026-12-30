@@ -21,6 +21,23 @@
     }, 520);
   }
 
+  // Auto-reconnect needs a password to save. Keep the opt-in disabled until
+  // the student types one so ticking it without a password can never silently
+  // do nothing.
+  function syncRememberControl() {
+    const e = App.els;
+    const hasPassword = Boolean(e.loginPass.value);
+    if (!hasPassword) e.loginRemember.checked = false;
+    e.loginRemember.disabled = !hasPassword;
+    if (e.loginRememberRow) e.loginRememberRow.classList.toggle('is-disabled', !hasPassword);
+    if (e.loginRememberHint) {
+      e.loginRememberHint.textContent = hasPassword
+        ? 'Encrypted on the tracker · optional'
+        : 'Enter your ECAP password to save it encrypted';
+    }
+  }
+  App.syncRememberControl = syncRememberControl;
+
   // ---------------------------------------------------------------------
   // Initial state
   // ---------------------------------------------------------------------
@@ -294,6 +311,7 @@
     e.loginPass.addEventListener('input', () => {
       App.setFieldError('pass', '');
       App.hideLoginError();
+      syncRememberControl();
     });
 
     e.passToggle.addEventListener('click', () => {
@@ -380,7 +398,6 @@
     });
 
     e.refreshBtn.addEventListener('click', () => App.refreshNow());
-    e.heroDemoBtn.addEventListener('click', (event) => App.runDemo(event.currentTarget));
     e.autoToggle.addEventListener('click', () => App.toggleAuto());
     if (e.selfHealToggle) e.selfHealToggle.addEventListener('click', () => App.toggleSelfHeal());
 
@@ -421,9 +438,10 @@
     App.cacheEls();
     const savedTheme = App.storageGet('aus-theme');
     App.applyTheme(savedTheme === 'light' ? 'light' : 'dark');
-    [App.els.demoBtn, App.els.refreshBtn, App.els.heroDemoBtn, App.els.heroReauthBtn, App.els.sessionReauthBtn].forEach(App.prepareButton);
+    [App.els.demoBtn, App.els.refreshBtn, App.els.heroReauthBtn, App.els.sessionReauthBtn].forEach(App.prepareButton);
     App.els.loginRoll.value = '';
     App.els.loginPass.value = '';
+    syncRememberControl();
     if (!TABS.includes(state.tab)) state.tab = 'overview';
     App.els.viewLogin.hidden = false;
     App.els.viewDashboard.hidden = true;

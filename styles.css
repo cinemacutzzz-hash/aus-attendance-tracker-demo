@@ -488,7 +488,7 @@ svg {
   display: inline-flex;
 }
 .conn-pill #connText {
-  display: none;
+  display: inline;
 }
 .conn-pill .dot {
   width: 5px;
@@ -631,7 +631,14 @@ svg {
   padding-top: 4px;
 }
 .panel-eyebrow {
-  display: none;
+  margin: 0 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .field-row {
@@ -719,6 +726,12 @@ svg {
   line-height: 1.5;
   color: var(--bad);
 }
+.field-hint {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--faint);
+}
 
 .remember-row {
   display: flex;
@@ -726,6 +739,16 @@ svg {
   gap: 10px;
   margin-top: 22px;
   cursor: pointer;
+}
+.remember-row.is-disabled {
+  cursor: default;
+}
+.remember-row.is-disabled .remember-copy strong {
+  color: var(--muted);
+}
+.remember-row.is-disabled input[type='checkbox'] {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 .remember-row input[type='checkbox'] {
   -webkit-appearance: none;
@@ -1049,7 +1072,11 @@ svg {
 }
 
 .dash-head {
-  display: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(14px, 2vw, 24px);
 }
 .dash-greeting {
   min-width: 0;
@@ -1059,7 +1086,14 @@ svg {
   outline: none;
 }
 .dash-greeting .eyebrow {
-  display: none;
+  display: block;
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 .dash-head h1 {
   margin: 0;
@@ -1070,7 +1104,18 @@ svg {
   color: var(--text);
 }
 .dash-meta {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.dash-meta .sep {
+  color: var(--faint);
 }
 .dash-badges {
   display: flex;
@@ -1168,7 +1213,12 @@ svg {
   display: none;
 }
 .hero-advice {
-  display: none;
+  display: block;
+  margin: 10px 0 0;
+  max-width: 460px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--text-soft);
 }
 .hero-verdict {
   max-width: none;
@@ -1251,7 +1301,15 @@ svg {
   overflow-wrap: anywhere;
 }
 .hero-stamp {
-  display: none;
+  order: 2;
+  margin: 0 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.035em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
 }
 .hero-actions {
   order: 1;
@@ -1291,7 +1349,11 @@ svg {
   color: var(--text-soft);
 }
 .auto-sub {
-  display: none;
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--faint);
 }
 
 /* Key numbers -------------------------------------------------------------- */
@@ -1342,7 +1404,11 @@ svg {
   color: var(--bad);
 }
 .stat-sub {
-  display: none;
+  display: block;
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--faint);
 }
 
 /* Tabs --------------------------------------------------------------------- */

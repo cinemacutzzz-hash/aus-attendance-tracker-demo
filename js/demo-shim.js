@@ -36,7 +36,7 @@
   // Signing in or refreshing from the embedded demo is a live request: forward
   // it to the hosted backend and switch the device to live mode. Fresh visitors
   // still land on the demo, but are never blocked by a demo-only error.
-  const LIVE_AUTH_PATHS = new Set(['/api/sync', '/api/aus-login', '/api/refresh']);
+  const LIVE_AUTH_PATHS = new Set(['/api/sync', '/api/refresh']);
 
   function readStore(key) {
     try {
