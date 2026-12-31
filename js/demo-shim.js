@@ -1,10 +1,12 @@
-/* AUS Tracker — embedded demo + hosted-backend connector (GitHub Pages).
+/* AUS Tracker — hosted backend connector + optional embedded demo (GitHub Pages).
  *
- * Fresh visitors land on the embedded demo with no password prompt and no
- * floating chrome. Signing in to the tracker (or refreshing a live account)
- * transparently forwards to the hosted backend and keeps this device live; a
- * device that previously saved live credentials resumes live directly. Append
- * ?connect=1 to open the connector panel explicitly (live mode forwards
+ * Fresh visitors land on the hosted tracker's sign-in screen using their own
+ * empty visitor workspace: no saved accounts, history, auth issues or
+ * scheduler state from anyone else. The embedded sample demo only appears when
+ * explicitly requested (TRY DEMO uses the hosted /api/demo endpoint, or
+ * ?connect=1 -> "Use read-only demo" for local offline previews). A device
+ * that previously saved live credentials resumes live directly.
+ * Append ?connect=1 to open the connector panel explicitly (live mode forwards
  * /api/* cross-origin with optional HTTP Basic credentials stored only in
  * that browser's localStorage).
  */
@@ -31,11 +33,12 @@
     'https://app-30e-10000.ny1.zerops.app',
   ]);
   const DEMO_ONLY = API_BACKEND
-    ? 'The tracker is showing the sample demo. Sign in with your ECAP credentials to connect the hosted tracker.'
+    ? 'This embedded demo is read-only. Sign in with your ECAP credentials to use the hosted tracker.'
     : 'This preview is read-only. Append ?connect=1 to configure a hosted tracker backend.';
   // Signing in or refreshing from the embedded demo is a live request: forward
   // it to the hosted backend and switch the device to live mode. Fresh visitors
-  // still land on the demo, but are never blocked by a demo-only error.
+  // land on the live sign-in screen (empty workspace) when a backend is baked,
+  // never on the sample data; a demo-only preview has no backend to call.
   const LIVE_AUTH_PATHS = new Set(['/api/sync', '/api/refresh']);
 
   function readStore(key) {
@@ -117,11 +120,16 @@
     return Boolean(readStore('aus-owner-token'));
   })();
 
+  const savedMode = readStore(KEYS.mode);
   const state = {
-    // Demo is the default on every new device. Live mode only resumes when
-    // this browser already saved credentials, an owner token, or after an
-    // explicit connect.
-    mode: readStore(KEYS.mode) === 'live' || OWNER_DEVICE ? 'live' : 'demo',
+    // Fresh visitors use the hosted tracker (sign-in screen with an empty
+    // private workspace) whenever a backend is baked. The embedded sample demo
+    // is opt-in only: ?connect=1 -> "Use read-only demo" saves mode=demo. An
+    // owner link or a device that already saved live mode always resumes live.
+    mode:
+      savedMode === 'live' || OWNER_DEVICE || (savedMode !== 'demo' && Boolean(API_BACKEND))
+        ? 'live'
+        : 'demo',
     base: initialBackend(),
     password: readStore(KEYS.pass) || '',
     authRejected: false,
@@ -409,7 +417,12 @@
         'Open the Tracker connector with ?connect=1 and enter the current tracker password.'
       );
     }
-    if (response.ok && pathname !== '/api/health') markAuthRejected(false);
+    if (response.ok && pathname !== '/api/health') {
+      markAuthRejected(false);
+      // A successful live sign-in/sync confirms this device should stay live
+      // on the next visit even if it previously viewed the read-only demo.
+      if (LIVE_AUTH_PATHS.has(pathname)) writeStore(KEYS.mode, 'live');
+    }
     return response;
   }
 

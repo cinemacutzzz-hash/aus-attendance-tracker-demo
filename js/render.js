@@ -789,6 +789,9 @@
       if (range) return { period: i + 1, label: `P${i + 1}`, time: `${range[1]} – ${range[2]}` };
       return { period: i + 1, label: text || `P${i + 1}`, time: '' };
     });
+    const todayView = snapshot.todayView || null;
+    const todayIsRest = Boolean(todayView && todayView.offDay);
+    const todayRest = todayIsRest ? todayView.restDay || null : null;
     const today = (snapshot.todayView && snapshot.todayView.dayName) || App.localDayName();
     const maxPeriod = Math.max(
       periods.length ? Math.max(...periods.map((p) => p.period)) : 0,
@@ -803,7 +806,7 @@
     }).join('');
     const rows = days
       .map((d) => {
-        const isToday = String(d.day || '').toLowerCase() === today.toLowerCase();
+        const isToday = !todayIsRest && String(d.day || '').toLowerCase() === today.toLowerCase();
         const byPeriod = new Map();
         d.classes.forEach((c, i) => {
           if (c && typeof c === 'object') byPeriod.set(Number(c.period) || i + 1, c);
@@ -841,7 +844,7 @@
     // instead of clipping P6/P7 behind a hidden horizontal scroll.
     const mobileDays = days
       .map((d) => {
-        const isToday = String(d.day || '').toLowerCase() === today.toLowerCase();
+        const isToday = !todayIsRest && String(d.day || '').toLowerCase() === today.toLowerCase();
         const items = [];
         d.classes.forEach((raw, i) => {
           if (raw == null) return;
@@ -909,11 +912,14 @@
       })
       .join('');
     const hasTodayRow = days.some((d) => String(d.day || '').toLowerCase() === today.toLowerCase());
+    const restLabel = todayRest && todayRest.label ? ` (${todayRest.label} holiday)` : '';
     const note = snapshot.demo
       ? 'Sample weekly timetable for the demo.'
-      : hasTodayRow
-        ? 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover or tap a class for the full name, time, room and faculty.'
-        : `Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today (${today}) is a free day — no classes scheduled; hover or tap a class for the full name, time, room and faculty.`;
+      : todayIsRest
+        ? `Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today (${today}${restLabel}) is a rest day — no classes scheduled; hover or tap a class for the full name, time, room and faculty.`
+        : hasTodayRow
+          ? 'Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today’s row is highlighted; hover or tap a class for the full name, time, room and faculty.'
+          : `Weekly timetable read from ECAP (CHOOSE TIMETABLE). Today (${today}) is a free day — no classes scheduled; hover or tap a class for the full name, time, room and faculty.`;
     return `
       <div class="block-head">
         <h2 class="block-title">Weekly timetable</h2>
