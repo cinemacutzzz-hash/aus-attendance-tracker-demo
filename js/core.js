@@ -324,14 +324,16 @@
         };
       });
 
-    let held = Number(source.overall && source.overall.held) || 0;
-    let attended = Number(source.overall && source.overall.attended) || 0;
     const summedHeld = subjects.reduce((sum, s) => sum + s.held, 0);
     const summedAttended = subjects.reduce((sum, s) => sum + s.attended, 0);
-    if (held <= 0 && summedHeld > 0) {
-      held = summedHeld;
-      attended = summedAttended;
-    }
+    // Current-semester subject rows beat the portal's "include other subjects"
+    // TOTAL row, which can fold in past-semester counts.
+    let held = subjects.length > 0 && summedHeld > 0
+      ? summedHeld
+      : Number(source.overall && source.overall.held) || 0;
+    let attended = subjects.length > 0 && summedHeld > 0
+      ? summedAttended
+      : Number(source.overall && source.overall.attended) || 0;
     if (held > 0 && subjects.length > 0 && attended > held) attended = held;
 
     const p = percent(attended, held);
