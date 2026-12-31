@@ -444,10 +444,14 @@
     const shortDate = dateText.replace(/^[A-Za-z]+,\s*/, '');
     const kicker = `TODAY · ${shortDate.toUpperCase()}${tv.nowTime ? ` · ${tv.nowTime} IST` : ''}`;
     if (tv.offDay) {
+      const rest = tv.restDay || null;
+      const offTitle = rest && rest.kind === 'holiday'
+        ? `${rest.label} holiday — no classes today`
+        : 'Free day — no classes scheduled';
       return `<article class="today-brief">
         <div class="today-brief-copy">
           <span class="today-brief-kicker">${esc(kicker)}</span>
-          <strong class="today-brief-title">Free day — no classes scheduled</strong>
+          <strong class="today-brief-title">${esc(offTitle)}</strong>
         </div>
       </article>`;
     }
@@ -617,7 +621,10 @@
             : 'The portal is not publishing attendance or the timetable yet, so this day cannot be read.'
         )}</p>`;
       } else if (data.offDay) {
-        body = `<p class="day-empty">No classes scheduled — ${esc(data.dayName || 'this day')} is a free day on your timetable.</p>`;
+        const rest = data.restDay || null;
+        body = rest && rest.kind === 'holiday'
+          ? `<p class="day-empty">No classes scheduled — ${esc(rest.label)} holiday.</p>`
+          : `<p class="day-empty">No classes scheduled — ${esc(data.dayName || 'this day')} is a free day on your timetable.</p>`;
       } else {
         const note = daySourceNote(data);
         body = `<div class="day-list">${rows}</div>${note ? `<p class="day-source">${esc(note)}</p>` : ''}`;
