@@ -745,7 +745,7 @@
       : '';
     const note = snapshot.demo
       ? 'Sample data: these are example classes. For a connected account, each class is calculated from your ECAP timetable and the attendance change between syncs.'
-      : 'The AUS portal’s day-wise attendance report is currently broken, so each class is calculated from your timetable plus the change in your subject attendance between syncs. Keep auto-sync on so every class gets marked.';
+      : 'Each class is taken from the portal’s attendance report for that date when it is available; if a date has no report yet, it is calculated from your timetable plus the change in subject attendance between syncs. Keep auto-sync on so the report refreshes.';
     return `
       <div class="block-head">
         <h2 class="block-title">Day-wise attendance</h2>
