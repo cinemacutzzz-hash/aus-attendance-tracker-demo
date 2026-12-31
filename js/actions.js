@@ -76,15 +76,12 @@
       statMissedSub: byId('statMissedSub'),
       statRisk: byId('statRisk'),
       statRiskSub: byId('statRiskSub'),
-      statCgpa: byId('statCgpa'),
-      statCgpaSub: byId('statCgpaSub'),
       dashTabs: byId('dashTabs'),
       tabCountSubjects: byId('tabCountSubjects'),
       panelOverview: byId('panel-overview'),
       panelAttendance: byId('panel-attendance'),
       panelToday: byId('panel-today'),
       panelTimetable: byId('panel-timetable'),
-      panelMarks: byId('panel-marks'),
       modal: byId('modal'),
       modalEyebrow: byId('modalEyebrow'),
       modalTitle: byId('modalTitle'),
@@ -327,10 +324,10 @@
         eyebrow: 'PRIVACY',
         title: 'Your password stays yours.',
         html: `
-          <p>Talks only to <code>info.aec.edu.in/aus</code> for your attendance, profile and marks. Nothing goes to a third party.</p>
+          <p>Talks only to <code>info.aec.edu.in/aus</code> for your attendance, timetable and profile. Nothing goes to a third party.</p>
           <ul>
             <li><strong>Password:</strong> held in memory for one sync. Never logged, never saved in the browser, and never written to disk unless <strong>Auto-reconnect</strong> is ticked - then encrypted (AES-256-GCM) on the tracker until you turn it off.</li>
-            <li><strong>Account data:</strong> snapshot, profile, marks, history and target are cached on the tracker server so your dashboard works on every device you sign in from.</li>
+            <li><strong>Account data:</strong> snapshot, profile, timetable, attendance history and target are cached on the tracker server so your dashboard works on every device you sign in from.</li>
             <li><strong>Portal session:</strong> encrypted portal cookies are kept on the tracker server so automatic syncs reuse your signed-in session.</li>
             <li><strong>Delete:</strong> removing an account clears its cached data, history and saved password from the tracker. Your ECAP account is not affected.</li>
             <li><strong>This browser:</strong> only keeps your theme and the rolls opened on this device. No password is ever stored in the browser.</li>
@@ -345,7 +342,7 @@
       title: 'Built for the 75% line.',
       html: `
         <p>Unofficial companion for Aditya University AUS students. Signs in to ECAP for you and keeps your attendance in sync automatically.</p>
-        <p>Attendance, bunk maths, timetable and marks in one quiet dashboard. The first sync takes 15-30 seconds while the portal verifies your session; later syncs are faster.</p>`,
+        <p>Attendance, bunk maths, timetable and day-wise classes in one quiet dashboard. The first sync takes 15-30 seconds while the portal verifies your session; later syncs are faster.</p>`,
       actions: [{ label: 'CLOSE', variant: 'primary', onClick: () => App.closeModal() }],
     });
   };

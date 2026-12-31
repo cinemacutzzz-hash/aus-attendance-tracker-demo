@@ -237,7 +237,6 @@
               : '—';
 
     const rows = summary.subjects.length;
-    const marksSem = summary.stats.marks.semesters;
     const synced = snapshot.syncedAt ? `${App.formatDateTime(snapshot.syncedAt)} (${App.formatRelative(snapshot.syncedAt)})` : '—';
 
     return `
@@ -257,7 +256,7 @@
             <div><dt>SOURCE</dt><dd>${esc(sourceLabel)}</dd></div>
             <div><dt>LAST SYNC</dt><dd>${esc(synced)}</dd></div>
             <div><dt>ATTENDANCE ROWS</dt><dd>${rows} subject${rows === 1 ? '' : 's'}${summary.stats.hasAttendance ? '' : ' · pending'}</dd></div>
-            <div><dt>MARKS LOADED</dt><dd>${marksSem ? `${marksSem} semester${marksSem === 1 ? '' : 's'}` : 'Not available yet'}</dd></div>
+            <div><dt>TIMETABLE</dt><dd>${snapshot.schedule && Array.isArray(snapshot.schedule.days) && snapshot.schedule.days.length ? `${snapshot.schedule.days.length} day${snapshot.schedule.days.length === 1 ? '' : 's'} loaded` : 'Not loaded yet'}</dd></div>
           </dl>
         </article>
       </div>`;
@@ -301,7 +300,7 @@
         iconName: 'calendar',
         title: pending ? 'No attendance report yet' : 'No subject rows in the report',
         text: pending
-          ? 'The AUS portal is not exposing the attendance report right now. Overall attendance, today/yesterday views and subject rows will appear here as soon as it does — profile and marks are still synced.'
+          ? 'The AUS portal is not exposing the attendance report right now. Overall attendance, today/yesterday views and subject rows will appear here as soon as it does — profile and timetable still sync.'
           : 'The portal returned an overall total but no subject-wise rows. Sync again later, or check the ECAP portal directly.',
         action: 'refresh',
         actionLabel: snapshot.demo ? 'REFRESH DEMO' : 'SYNC NOW',
@@ -688,6 +687,38 @@
       </article>`;
   };
 
+  App.dayWiseHtml = (snapshot) => {
+    const all = Array.isArray(snapshot.dayWise) ? snapshot.dayWise : [];
+    const days = all.filter((d) => d && !d.isToday && !d.isYesterday && Array.isArray(d.classes));
+    if (!days.length) return '';
+    const cards = days
+      .map((d, index) => {
+        const rows = d.classes.map(dayClassRowHtml).join('');
+        const fullDate = App.formatLongDate(d.date) || d.date || '';
+        const dateText = fullDate.replace(/^[A-Za-z]+,\s*/, '');
+        const held = Number(d.summary && d.summary.held) || 0;
+        const badge = daySummaryBadge(d) || `<span class="day-overall is-neutral">AWAITING DATA</span>`;
+        const note = daySourceNote(d);
+        return `<details class="dw-day"${index === 0 ? ' open' : ''}>
+          <summary class="dw-head">
+            <span class="dw-day-name"><strong>${esc(d.dayName || '')}</strong><span>${esc(dateText)}</span></span>
+            ${badge}
+          </summary>
+          <div class="dw-body">
+            ${rows ? `<div class="day-list">${rows}</div>` : `<p class="day-empty">${esc(held > 0 ? 'No class details for this day.' : note || 'No attendance data for this day yet.')}</p>`}
+            ${rows && note ? `<p class="today-note dw-note">${icon('info')}<span>${esc(note)}</span></p>` : ''}
+          </div>
+        </details>`;
+      })
+      .join('');
+    return `
+      <div class="block-head dw-block-head">
+        <h2 class="block-title">Earlier this week</h2>
+        <span class="block-note">day-wise attendance</span>
+      </div>
+      <div class="daywise-list">${cards}</div>`;
+  };
+
   App.todayHtml = (snapshot, summary) => {
     const att = snapshot.attendance || {};
     const has = summary.stats.hasAttendance;
@@ -717,7 +748,7 @@
       : 'The AUS portal’s day-wise attendance report is currently broken, so each class is calculated from your timetable plus the change in your subject attendance between syncs. Keep auto-sync on so every class gets marked.';
     return `
       <div class="block-head">
-        <h2 class="block-title">Today’s classes</h2>
+        <h2 class="block-title">Day-wise attendance</h2>
         <span class="block-note">${esc(tv && tv.nowTime ? `IST · ${tv.nowTime}` : 'class by class')}</span>
       </div>
       ${chips}
@@ -726,7 +757,8 @@
         ${App.dayCardHtml('Today', todayData, 'today', has)}
         ${App.dayCardHtml('Yesterday', yesterdayData, 'yesterday', has)}
       </div>
-      <p class="today-note">${icon('info')}<span>${esc(note)}</span></p>`;
+      <p class="today-note">${icon('info')}<span>${esc(note)}</span></p>
+      ${App.dayWiseHtml(snapshot)}`;
   };
 
   // ---------------------------------------------------------------------
@@ -745,11 +777,18 @@
         actionLabel: snapshot.demo ? 'REFRESH DEMO' : 'SYNC AGAIN',
       });
     }
-    const periods = rawPeriods.map((p, i) =>
-      p && typeof p === 'object'
-        ? { period: Number(p.period) || i + 1, label: p.label || `P${i + 1}`, time: p.time || '' }
-        : { period: i + 1, label: String(p || `P${i + 1}`), time: '' }
-    );
+    const periods = rawPeriods.map((p, i) => {
+      if (p && typeof p === 'object') {
+        return { period: Number(p.period) || i + 1, label: p.label || `P${i + 1}`, time: p.time || '' };
+      }
+      // Legacy/demo schedules store periods as plain clock strings like
+      // "09:00 – 09:50". Split the label from the time so the desktop header
+      // still shows the period number and its clock range.
+      const text = String(p == null ? '' : p).trim();
+      const range = text.match(/^(\d{1,2}:\d{2})\s*[–—-]\s*(\d{1,2}:\d{2})$/);
+      if (range) return { period: i + 1, label: `P${i + 1}`, time: `${range[1]} – ${range[2]}` };
+      return { period: i + 1, label: text || `P${i + 1}`, time: '' };
+    });
     const today = (snapshot.todayView && snapshot.todayView.dayName) || App.localDayName();
     const maxPeriod = Math.max(
       periods.length ? Math.max(...periods.map((p) => p.period)) : 0,
@@ -890,67 +929,4 @@
       <p class="today-note">${icon('calendar')}<span>${esc(note)}</span></p>`;
   };
 
-  // ---------------------------------------------------------------------
-  // Marks panel
-  // ---------------------------------------------------------------------
-  App.marksHtml = (snapshot, summary) => {
-    const marks = snapshot.marks || {};
-    const sems = Array.isArray(marks.semesters) ? marks.semesters : [];
-    if (!sems.length) {
-      return App.emptyHtml({
-        iconName: 'book',
-        title: 'No marks loaded yet',
-        text: "The portal's marks page has not returned any semester results in this snapshot. Attendance is unaffected — sync again later to retry the marks and CGPA pages.",
-        action: 'refresh',
-        actionLabel: snapshot.demo ? 'REFRESH DEMO' : 'SYNC NOW',
-      });
-    }
-    const ms = summary.stats.marks;
-    const cgpa = ms.cgpa || (snapshot.profile && snapshot.profile.cgpa) || '—';
-    const strip = `
-      <div class="marks-strip">
-        <div class="marks-stat"><span class="k">CGPA</span><span class="v accent">${esc(cgpa)}</span></div>
-        <div class="marks-stat"><span class="k">CREDITS EARNED</span><span class="v">${esc(ms.creditsEarned)}</span></div>
-        <div class="marks-stat"><span class="k">COURSES PASSED</span><span class="v">${esc(ms.passed)}<span style="font-size:.62em;color:var(--muted);font-weight:700"> / ${esc(ms.totalCourses)}</span></span></div>
-        <div class="marks-stat"><span class="k">BACKLOGS</span><span class="v ${ms.failed ? 'is-bad' : ''}">${esc(ms.failed)}</span></div>
-      </div>`;
-
-    const cards = sems
-      .map((sem) => {
-        const courses = Array.isArray(sem.courses) ? sem.courses : [];
-        const rows = courses
-          .map((c) => {
-            const grade = String(c.grade || '—').toUpperCase();
-            const fail = /^(F|RA)$/.test(grade) || c.result === 'F';
-            const top = /^(O|A\+|A|S)$/.test(grade) && !fail;
-            const credits = Number(c.credits) || 0;
-            const pts = !fail && c.gradePoints != null ? ` · ${esc(c.gradePoints)} grade pts` : '';
-            return `<div class="course-row">
-              <div class="course-main">
-                <span class="course-name">${esc(c.name || 'Course')}</span>
-                <span class="course-code">${esc(c.code || '—')}${pts}${fail ? ' · BACKLOG' : ''}</span>
-              </div>
-              <span class="grade-badge ${fail ? 'is-fail' : top ? 'is-top' : ''}" title="Result: ${esc(c.result || '—')}">${esc(grade)}</span>
-              <span class="course-credits"${fail ? ' title="The portal lists 0 earned credits for a backlog until it is cleared."' : ''}>${esc(credits)}${fail ? ' earned ' : ' '}cr</span>
-            </div>`;
-          })
-          .join('');
-        return `<section class="sem-card">
-          <div class="sem-head">
-            <h3>${esc(sem.name || 'Semester')}</h3>
-            <span class="sem-sgpa">${sem.sgpa ? `SGPA ${esc(sem.sgpa)}` : `${courses.length} COURSE${courses.length === 1 ? '' : 'S'}`}</span>
-          </div>
-          ${rows || '<div class="course-row"><span class="course-name">No courses listed for this semester.</span></div>'}
-        </section>`;
-      })
-      .join('');
-
-    return `
-      <div class="block-head">
-        <h2 class="block-title">Academic record</h2>
-        <span class="block-note">${sems.length} semester${sems.length === 1 ? '' : 's'} · ${ms.totalCourses} courses</span>
-      </div>
-      ${strip}
-      ${cards}`;
-  };
 })();

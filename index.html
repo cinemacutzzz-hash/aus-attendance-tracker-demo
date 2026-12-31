@@ -6,12 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#09090b">
-  <meta name="description" content="AUS Attendance Tracker — automated ECAP attendance, timetable and marks for Aditya University AUS students.">
+  <meta name="description" content="AUS Attendance Tracker — automated ECAP attendance, timetable and day-wise attendance for Aditya University AUS students.">
   <title>AUS Tracker | Attendance Portal</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=40e7c48586">
   <link rel="preload" href="fonts/inter-latin.woff2?v=1795f65060" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jetbrains-mono-latin.woff2?v=4f27206c4b" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=dc0fdef4ac">
+  <link rel="stylesheet" href="styles.css?v=53f8dfc216">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -227,19 +227,13 @@
             <p class="stat-value" id="statRisk">-</p>
             <p class="stat-sub" id="statRiskSub">subjects at risk</p>
           </article>
-          <article class="stat">
-            <p class="stat-label">CGPA</p>
-            <p class="stat-value" id="statCgpa">-</p>
-            <p class="stat-sub" id="statCgpaSub">academic record</p>
-          </article>
         </section>
 
         <nav class="tabs" id="dashTabs" role="tablist" aria-label="Dashboard sections">
           <button class="tab is-active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview</button>
           <button class="tab" id="tab-attendance" type="button" role="tab" aria-selected="false" aria-controls="panel-attendance" data-tab="attendance">Attendance <span class="tab-count" id="tabCountSubjects">0</span></button>
-          <button class="tab" id="tab-today" type="button" role="tab" aria-selected="false" aria-controls="panel-today" data-tab="today">Today</button>
+          <button class="tab" id="tab-today" type="button" role="tab" aria-selected="false" aria-controls="panel-today" data-tab="today">Day-wise</button>
           <button class="tab" id="tab-timetable" type="button" role="tab" aria-selected="false" aria-controls="panel-timetable" data-tab="timetable">Timetable</button>
-          <button class="tab" id="tab-marks" type="button" role="tab" aria-selected="false" aria-controls="panel-marks" data-tab="marks">Marks</button>
         </nav>
 
         <div class="panels">
@@ -247,7 +241,6 @@
           <section class="panel" id="panel-attendance" role="tabpanel" data-panel="attendance" aria-labelledby="tab-attendance" tabindex="0" hidden></section>
           <section class="panel" id="panel-today" role="tabpanel" data-panel="today" aria-labelledby="tab-today" tabindex="0" hidden></section>
           <section class="panel" id="panel-timetable" role="tabpanel" data-panel="timetable" aria-labelledby="tab-timetable" tabindex="0" hidden></section>
-          <section class="panel" id="panel-marks" role="tabpanel" data-panel="marks" aria-labelledby="tab-marks" tabindex="0" hidden></section>
         </div>
 
         <footer class="dash-foot">
@@ -280,12 +273,12 @@
     <div class="noscript">AUS Tracker needs JavaScript to talk to the attendance server.</div>
   </noscript>
 
-  <script src="js/demo-data.js?v=ffb6e114d7" defer></script>
+  <script src="js/demo-data.js?v=011790717f" defer></script>
   <script src="js/demo-shim.js?v=e2edd53ead" defer></script>
-  <script src="js/core.js?v=6a98e9d9f1" defer></script>
-  <script src="js/render.js?v=49297c6c52" defer></script>
-  <script src="js/actions.js?v=e4857ffa1d" defer></script>
-  <script src="js/flow.js?v=777db57463" defer></script>
-  <script src="js/main.js?v=366f44fccc" defer></script>
+  <script src="js/core.js?v=5bcf0c659c" defer></script>
+  <script src="js/render.js?v=1c76458ce6" defer></script>
+  <script src="js/actions.js?v=a157e63e45" defer></script>
+  <script src="js/flow.js?v=cd282b3527" defer></script>
+  <script src="js/main.js?v=c03c0d721a" defer></script>
 </body>
 </html>

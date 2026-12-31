@@ -415,15 +415,6 @@
       mustAttend: hasAttendance ? a.mustAttend : null,
     };
     const atRisk = subjects.filter((s) => s.held > 0 && s.percentage < t);
-    const marks = source.marks || {};
-    const semesters = Array.isArray(marks.semesters) ? marks.semesters : [];
-    const courses = semesters.flatMap((sem) => (Array.isArray(sem.courses) ? sem.courses : []));
-    const failed = courses.filter((c) => /^f$|^ra$|^fail/i.test(String(c.result || '').trim())).length;
-    const passed = courses.filter((c) => ['P', 'PASS', 'PASSED'].includes(String(c.result || '').trim().toUpperCase())).length;
-    const creditsEarned = courses.reduce((sum, c) => {
-      const isFail = /^f$|^ra$|^fail/i.test(String(c.result || '').trim());
-      return sum + (isFail ? 0 : Number(c.credits) || 0);
-    }, 0);
 
     return {
       target: t,
@@ -438,15 +429,6 @@
         classesHeld: held,
         classesAttended: attended,
         classesMissed: Math.max(0, held - attended),
-        marks: {
-          hasMarks: semesters.length > 0 || courses.length > 0,
-          semesters: semesters.length,
-          totalCourses: courses.length,
-          passed,
-          failed,
-          creditsEarned,
-          cgpa: marks.cgpa || (source.profile && source.profile.cgpa) || null,
-        },
       },
     };
   };

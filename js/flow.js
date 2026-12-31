@@ -115,7 +115,7 @@
   // Tabs
   // ---------------------------------------------------------------------
   App.activateTab = function activateTab(tab, { focus = false } = {}) {
-    const valid = ['overview', 'attendance', 'today', 'timetable', 'marks'];
+    const valid = ['overview', 'attendance', 'today', 'timetable'];
     const next = valid.includes(tab) ? tab : 'overview';
     state.tab = next;
     App.storageSet('aus-tab', next);
@@ -143,7 +143,7 @@
     const o = summary.overall;
     e.heroPercent.textContent = has ? App.fmtNum(o.percentage) : '--';
     e.heroCaption.textContent = has ? 'OVERALL · ALL SUBJECTS' : 'ATTENDANCE REPORT PENDING';
-    e.heroAdvice.textContent = has ? `${o.advice}.` : 'No attendance report yet - profile and marks still sync.';
+    e.heroAdvice.textContent = has ? `${o.advice}.` : 'No attendance report yet - profile and timetable still sync.';
     e.heroVerdict.textContent = has ? `${o.adviceShort} \u00b7 ${summary.target}%` : 'No report yet';
     e.heroAdvice.className = `hero-advice st-${has ? o.status : 'neutral'}`;
     e.heroVerdict.className = `hero-verdict st-${has ? o.status : 'neutral'}`;
@@ -261,7 +261,6 @@
     const e = els();
     const has = summary.stats.hasAttendance;
     const o = summary.overall;
-    const ms = summary.stats.marks;
 
     e.statAttended.textContent = has ? String(o.attended) : '—';
     e.statAttended.className = `stat-value ${has && o.percentage >= summary.target ? 'is-good' : ''}`.trim();
@@ -277,10 +276,6 @@
     e.statRisk.textContent = has ? String(summary.stats.atRiskCount) : '—';
     e.statRisk.className = `stat-value ${has ? (summary.stats.atRiskCount > 0 ? 'is-bad' : 'is-good') : ''}`.trim();
     e.statRiskSub.textContent = has ? `of ${summary.stats.totalSubjects} subject${summary.stats.totalSubjects === 1 ? '' : 's'} below ${summary.target}%` : 'awaiting report';
-
-    e.statCgpa.textContent = ms.cgpa || '—';
-    e.statCgpa.className = 'stat-value';
-    e.statCgpaSub.textContent = ms.semesters ? `${ms.semesters} semester${ms.semesters === 1 ? '' : 's'} on record` : 'marks not loaded yet';
   }
 
   function bindCalculator() {
@@ -333,7 +328,6 @@
     e.panelAttendance.innerHTML = App.attendanceHtml(snap, summary);
     e.panelToday.innerHTML = App.todayHtml(snap, summary);
     e.panelTimetable.innerHTML = App.timetableHtml(snap);
-    e.panelMarks.innerHTML = App.marksHtml(snap, summary);
     bindCalculator();
     App.renderSchedulerUI();
     App.activateTab(state.tab);
@@ -754,7 +748,7 @@
         ]
       : [
           [0, 8, 'Checking your active AUS session…'],
-          [1500, 34, 'Reading attendance, profile and marks from ECAP…'],
+          [1500, 34, 'Reading attendance, profile and timetable from ECAP…'],
           [7000, 70, 'Still reading — the portal is responding slowly…'],
           [16000, 92, 'Almost there — waiting for the portal to finish…'],
         ];
@@ -828,7 +822,7 @@
       if (sum.stats.hasAttendance) {
         App.toast('success', 'Synced with ECAP', `${sum.overall.percentage}% overall · ${sum.overall.attended} of ${sum.overall.held} classes attended.`);
       } else {
-        App.toast('warn', 'Connected — attendance report pending', 'Profile and marks were synced. The portal is not exposing the attendance report right now.');
+        App.toast('warn', 'Connected — attendance report pending', 'Profile was synced. The portal is not exposing the attendance report right now.');
       }
     } catch (err) {
       stopLoginBusy();
@@ -912,12 +906,12 @@
           App.toast(
             'warn',
             'Saved attendance shown',
-            'The portal did not return the attendance report on this check. Your last known report is still shown; profile and marks were refreshed.'
+            'The portal did not return the attendance report on this check. Your last known report is still shown; profile and timetable were refreshed.'
           );
         } else if (sum.stats.hasAttendance) {
           App.toast('success', 'Attendance updated', `${sum.overall.percentage}% overall · ${sum.overall.attended} of ${sum.overall.held} classes attended.`);
         } else {
-          App.toast('warn', 'Attendance report not published', 'Profile and marks were refreshed, but the portal did not return an attendance report.');
+          App.toast('warn', 'Attendance report not published', 'Profile and timetable were refreshed, but the portal did not return an attendance report.');
         }
       }
     } catch (err) {

@@ -5,7 +5,7 @@
   const App = window.AUS;
   const { $, $$ } = App;
   const state = App.state;
-  const TABS = ['overview', 'attendance', 'today', 'timetable', 'marks'];
+  const TABS = ['overview', 'attendance', 'today', 'timetable'];
   const minDelay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   let splashHidden = false;
   let lastReauthModalAt = 0;

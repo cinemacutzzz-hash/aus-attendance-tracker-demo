@@ -1359,7 +1359,7 @@ svg {
 /* Key numbers -------------------------------------------------------------- */
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: clamp(18px, 2.2vw, 24px);
   padding: 16px 0;
   border-top: 1px solid var(--line);
@@ -2288,7 +2288,11 @@ svg {
   color: var(--faint);
 }
 .bunk-note {
-  display: none;
+  display: block;
+  margin: 12px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--faint);
 }
 
 .today-grid {
@@ -2317,10 +2321,16 @@ svg {
   color: var(--text);
 }
 .day-name {
-  display: none;
+  font-weight: 400;
+  color: var(--faint);
 }
 .day-date {
-  display: none;
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--faint);
 }
 .day-overall {
   flex: none;
@@ -2381,7 +2391,10 @@ svg {
   overflow-wrap: anywhere;
 }
 .day-meta {
-  display: none;
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--faint);
 }
 .day-state-wrap {
   display: inline-flex;
@@ -2422,10 +2435,77 @@ svg {
   color: var(--faint);
 }
 .day-source {
-  display: none;
+  display: block;
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--faint);
 }
 .today-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 0.77rem;
+  line-height: 1.6;
+  color: var(--faint);
+}
+.today-note svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+}
+.daywise-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.dw-block-head {
+  margin-top: 40px;
+}
+.dw-day {
+  border-bottom: 1px solid var(--line);
+}
+.dw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.dw-head::-webkit-details-marker {
   display: none;
+}
+.dw-day-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.dw-day-name strong {
+  font-size: 0.9rem;
+  font-weight: 610;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.dw-day-name span {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+.dw-body {
+  padding-bottom: 14px;
+}
+.dw-note {
+  margin-top: 10px;
+}
+.daywise-list .day-row:last-child {
+  border-bottom: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -2463,7 +2543,14 @@ svg {
   color: var(--muted);
 }
 .tt-table th em {
-  display: none;
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--faint);
 }
 .tt-table td {
   padding: 12px 14px;
@@ -2537,7 +2624,10 @@ svg {
   color: var(--accent);
 }
 .ttm-count {
-  display: none;
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--faint);
 }
 .ttm-rows {
   margin-top: 8px;
@@ -2563,7 +2653,10 @@ svg {
   color: var(--text-soft);
 }
 .ttm-time em {
-  display: none;
+  display: block;
+  font-style: normal;
+  font-size: 0.66rem;
+  color: var(--faint);
 }
 .ttm-body {
   min-width: 0;
@@ -2577,135 +2670,15 @@ svg {
   overflow-wrap: anywhere;
 }
 .ttm-body span {
-  display: none;
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--faint);
 }
 .ttm-empty {
   margin: 10px 0 0;
   font-size: 0.78rem;
   color: var(--faint);
-}
-
-/* --------------------------------------------------------------------------
-   Marks panel
-   -------------------------------------------------------------------------- */
-.marks-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-.marks-stat {
-  min-width: 0;
-  padding: 0 24px;
-  border-left: 1px solid var(--line);
-}
-.marks-stat:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.marks-stat:last-child {
-  padding-right: 0;
-}
-.marks-stat .k {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.045em;
-  line-height: 1.4;
-  color: var(--muted);
-}
-.marks-stat .v {
-  display: block;
-  margin-top: 7px;
-  font-size: clamp(1.35rem, 2vw, 1.7rem);
-  font-weight: 610;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  color: var(--text);
-}
-.marks-stat .v.accent {
-  color: var(--text);
-}
-.marks-stat .v.is-bad {
-  color: var(--bad);
-}
-.sem-card {
-  margin-top: 24px;
-}
-.sem-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid var(--line-strong);
-}
-.sem-head h3 {
-  margin: 0;
-  font-size: 0.98rem;
-  font-weight: 610;
-  letter-spacing: -0.015em;
-  line-height: 1.4;
-  color: var(--text);
-}
-.sem-sgpa {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.025em;
-  color: var(--muted);
-}
-.course-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 30px 46px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.course-main {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.course-name {
-  font-size: 0.86rem;
-  font-weight: 520;
-  line-height: 1.4;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-.course-code {
-  display: none;
-}
-.grade-badge {
-  display: inline-block;
-  justify-self: end;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: right;
-  color: var(--muted);
-}
-.grade-badge.is-top {
-  color: var(--good);
-}
-.grade-badge.is-fail {
-  color: var(--bad);
-}
-.course-credits {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--faint);
-  text-align: right;
-  overflow-wrap: anywhere;
 }
 
 /* --------------------------------------------------------------------------
@@ -3180,9 +3153,6 @@ mark {
   .stat-value {
     font-size: 1.4rem;
   }
-  .stat:nth-child(4) {
-    display: none;
-  }
   .stat-sub {
     font-size: 0.75rem;
   }
@@ -3388,39 +3358,6 @@ mark {
     display: block;
   }
 
-  .marks-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-bottom: 14px;
-  }
-  .marks-stat {
-    padding: 0 0 0 14px;
-    border-left: 1px solid var(--line);
-  }
-  .marks-stat:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .marks-stat:nth-child(n + 3) {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }
-  .marks-stat .k {
-    font-size: 0.75rem;
-  }
-  .marks-stat .v {
-    font-size: 1.35rem;
-  }
-  .sem-card {
-    margin-top: 20px;
-  }
-  .course-row {
-    grid-template-columns: minmax(0, 1fr) 28px 44px;
-    gap: 8px;
-  }
-  .course-name {
-    font-size: 0.84rem;
-  }
 
   .dash-foot {
     flex-direction: column;
@@ -3483,10 +3420,6 @@ mark {
   }
   .day-state-wrap {
     align-items: flex-end;
-  }
-  .course-row {
-    grid-template-columns: minmax(0, 1fr) 26px 42px;
-    gap: 8px;
   }
 }
 
