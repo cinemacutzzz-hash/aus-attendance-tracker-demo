@@ -16,7 +16,7 @@
   // State hydration
   // ---------------------------------------------------------------------
   App.hydrateFromState = function hydrateFromState(res) {
-    state.accounts = App.filterKnownAccounts(res.accounts);
+    state.accounts = Array.isArray(res.accounts) ? res.accounts : [];
     state.settings = res.settings || state.settings || { target: 75 };
     state.scheduler = res.scheduler || {};
     state.selfHeal = res.selfHeal || { enabled: false, credentialStored: false, sessionStored: false };
@@ -626,7 +626,7 @@
   App.refreshAccounts = async function refreshAccounts() {
     try {
       const data = await App.api('/api/accounts');
-      state.accounts = App.filterKnownAccounts(data.accounts);
+      state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
       App.renderSaved();
       App.renderTopbar();
     } catch (_) {}

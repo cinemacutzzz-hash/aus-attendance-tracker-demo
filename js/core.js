@@ -29,6 +29,69 @@
   App.normalizeRoll = (value) => String(value || '').replace(/\s+/g, '').toUpperCase();
   App.isRoll = (value) => /^[A-Z0-9]{4,20}$/.test(String(value || ''));
 
+  // ---------------------------------------------------------------------
+  // Per-browser visitor workspace token
+  // ---------------------------------------------------------------------
+  // The hosted tracker stores each browser's accounts, history and settings in
+  // its own slice keyed by a random token generated here. Sharing the link
+  // shares only the site: another browser generates a different token and can
+  // never see this browser's saved accounts. The owner's existing accounts
+  // live behind an owner token supplied once as #owner=... and kept only on
+  // the owner's device; the hash is removed from the address bar so copying
+  // the link afterwards does not carry it.
+  const VISITOR_TOKEN_KEY = 'aus-visitor-token';
+  const OWNER_TOKEN_KEY = 'aus-owner-token';
+  const TOKEN_RE = /^[A-Za-z0-9_-]{16,256}$/;
+
+  function randomToken() {
+    const bytes = new Uint8Array(24);
+    try {
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        throw new Error('no crypto');
+      }
+    } catch (_) {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 1) out += bytes[i].toString(16).padStart(2, '0');
+    return out;
+  }
+
+  App.visitorToken = () => {
+    let token = '';
+    try {
+      token = window.localStorage.getItem(VISITOR_TOKEN_KEY) || '';
+    } catch (_) {}
+    if (TOKEN_RE.test(token)) return token;
+    token = randomToken();
+    App.storageSet(VISITOR_TOKEN_KEY, token);
+    return token;
+  };
+
+  App.ownerToken = () => {
+    try {
+      const loc = window.location || {};
+      const hash = String(loc.hash || '');
+      const match = hash.match(/(?:^#|&)owner=([A-Za-z0-9_-]{16,256})/);
+      if (match) {
+        App.storageSet(OWNER_TOKEN_KEY, match[1]);
+        try {
+          const clean = `${loc.pathname || '/'}${loc.search || ''}`;
+          window.history.replaceState(null, '', clean);
+        } catch (_) {}
+        return match[1];
+      }
+    } catch (_) {}
+    const saved = App.storageGet(OWNER_TOKEN_KEY) || '';
+    return TOKEN_RE.test(saved) ? saved : '';
+  };
+
+  // Every API request and SSE stream carries this value. The owner token maps
+  // to the legacy root store; any other token maps to an isolated visitor slice.
+  App.visitorHeader = () => App.ownerToken() || App.visitorToken();
+
   // Hosted tracker instances keep one shared cache, so the browser must
   // remember which roll number THIS device connected to and which saved
   // accounts it has actually used. Otherwise a fresh device could land on
@@ -498,7 +561,7 @@
   };
 
   async function apiOnce(path, options, method) {
-    const opts = { method, headers: { Accept: 'application/json' } };
+    const opts = { method, headers: { Accept: 'application/json', 'X-AUS-Visitor': App.visitorHeader() } };
     if (options.body !== undefined) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);

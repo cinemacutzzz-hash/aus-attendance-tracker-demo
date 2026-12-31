@@ -263,7 +263,7 @@
 
   function startEvents() {
     if (!('EventSource' in window)) return;
-    const source = new EventSource('/api/events');
+    const source = new EventSource(`/api/events?visitor=${encodeURIComponent(App.visitorHeader())}`);
     source.onmessage = (event) => {
       let msg = null;
       try {

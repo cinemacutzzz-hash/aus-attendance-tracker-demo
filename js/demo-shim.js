@@ -107,10 +107,21 @@
     return legacy;
   }
 
+  // An owner link (#owner=...) or a device that already stored the owner
+  // token resumes live directly, so the owner's saved accounts stay reachable
+  // without ever exposing them to visitors who only have the shared URL.
+  const OWNER_DEVICE = (() => {
+    try {
+      if (/^#owner=[A-Za-z0-9_-]{16,256}/.test(String(location.hash || ''))) return true;
+    } catch (_) {}
+    return Boolean(readStore('aus-owner-token'));
+  })();
+
   const state = {
     // Demo is the default on every new device. Live mode only resumes when
-    // this browser already saved credentials, or after an explicit connect.
-    mode: readStore(KEYS.mode) === 'live' ? 'live' : 'demo',
+    // this browser already saved credentials, an owner token, or after an
+    // explicit connect.
+    mode: readStore(KEYS.mode) === 'live' || OWNER_DEVICE ? 'live' : 'demo',
     base: initialBackend(),
     password: readStore(KEYS.pass) || '',
     authRejected: false,
