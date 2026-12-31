@@ -77,7 +77,22 @@
 
   function initialBackend() {
     const savedCustom = normalizeBase(readStore(KEYS.customBase));
-    if (savedCustom) return savedCustom;
+    if (savedCustom) {
+      if (BAKED_BACKEND && savedCustom === BAKED_BACKEND) {
+        writeStore(KEYS.customBase, '');
+        return BAKED_BACKEND;
+      }
+      // Older builds sometimes migrated a previous baked default (Render,
+      // Railway) into the custom key. It was never a deliberate connector URL;
+      // drop it and any old tracker password, and use the current baked host.
+      if (BAKED_BACKEND && LEGACY_DEFAULT_BASES.has(savedCustom)) {
+        writeStore(KEYS.customBase, '');
+        writeStore(KEYS.base, BAKED_BACKEND);
+        writeStore(KEYS.pass, '');
+        return BAKED_BACKEND;
+      }
+      return savedCustom;
+    }
     const legacy = normalizeBase(readStore(KEYS.base));
     if (!legacy || legacy === BAKED_BACKEND) return BAKED_BACKEND || legacy;
     // A URL saved by an older build is either a previous baked default or a
@@ -299,9 +314,38 @@
         signal: ownController ? ownController.signal : init && init.signal,
       });
 
-    let response;
+    const migrateToBaked = () => {
+      state.base = BAKED_BACKEND;
+      state.password = '';
+      writeStore(KEYS.customBase, '');
+      writeStore(KEYS.base, '');
+      writeStore(KEYS.pass, '');
+      if (panelEls) updateConnectorChrome();
+    };
+
+    // A live GET must return a JSON API payload. Retired tunnel URLs, old
+    // static hosts or a sleeping/relay-only deployment can answer 200 with
+    // HTML or an empty error page, which used to look like "backend
+    // unreachable" or strand the device on an empty login screen.
+    const isJsonResponse = (res) => {
+      const type = String((res && res.headers && res.headers.get('Content-Type')) || '').toLowerCase();
+      return type.includes('json');
+    };
+    const isRetiredReadStatus = (status) => status === 404 || status >= 500;
+
+    let response = null;
+    let failedResponse = null;
     try {
       response = await upstream(state.base);
+      if (method === 'GET') {
+        if (!response.ok && isRetiredReadStatus(response.status)) {
+          failedResponse = response;
+          response = null;
+        } else if (response.ok && !isJsonResponse(response)) {
+          failedResponse = response;
+          response = null;
+        }
+      }
     } catch (err) {
       if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
         if (ownTimer) clearTimeout(ownTimer);
@@ -312,34 +356,35 @@
           'The portal may be slow right now. Wait a moment and try again.'
         );
       }
-      // A device may still carry an unreachable connector URL from an older
-      // build or a retired deployment. Before giving up, try the built-in
-      // backend once for an idempotent read and, if it answers, migrate the
-      // device to it (clearing the stale URL and its saved tracker password).
-      let recovered = null;
-      if (method === 'GET' && pathname !== '/api/health' && BAKED_BACKEND && state.base !== BAKED_BACKEND) {
-        try {
-          recovered = await upstream(BAKED_BACKEND);
-        } catch (_) {}
+    }
+    if (ownTimer) clearTimeout(ownTimer);
+
+    // A device may still carry a dead or wrong connector URL from an older
+    // build or a retired deployment. Before giving up, try the built-in
+    // backend once for an idempotent GET (state + health) and, if it answers,
+    // migrate the device to it. Explicit 401s are left alone so a protected
+    // custom connector still asks for its password.
+    if (!response && method === 'GET' && BAKED_BACKEND && state.base !== BAKED_BACKEND) {
+      try {
+        const recovered = await upstream(BAKED_BACKEND);
+        if (recovered && recovered.ok && isJsonResponse(recovered)) {
+          response = recovered;
+          migrateToBaked();
+        }
+      } catch (_) {}
+    }
+
+    if (!response) {
+      if (failedResponse && isJsonResponse(failedResponse)) {
+        // The primary host answered with a usable error body; pass that JSON
+        // through so the app can explain it instead of claiming total outage.
+        return failedResponse;
       }
-      if (recovered) {
-        response = recovered;
-        state.base = BAKED_BACKEND;
-        state.password = '';
-        writeStore(KEYS.customBase, '');
-        writeStore(KEYS.base, '');
-        writeStore(KEYS.pass, '');
-        if (panelEls) updateConnectorChrome();
-      } else {
-        if (ownTimer) clearTimeout(ownTimer);
-        return transportErrorJson(
-          502,
-          'BACKEND_UNREACHABLE',
-          'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
-        );
-      }
-    } finally {
-      if (ownTimer) clearTimeout(ownTimer);
+      return transportErrorJson(
+        502,
+        'BACKEND_UNREACHABLE',
+        'Could not reach the hosted tracker backend. Check your connection and the backend URL.'
+      );
     }
 
     if (await isTrackerAuthRejection(response)) {
