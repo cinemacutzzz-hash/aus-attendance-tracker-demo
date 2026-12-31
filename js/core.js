@@ -236,7 +236,7 @@
     return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
   };
 
-  // Portal names arrive in ALL CAPS ("NARAHARISETTI MANI VIKRAM"). Display them
+  // Portal names arrive in ALL CAPS ("AARAV SHARMA"). Display them
   // in title case, but leave names that already carry mixed case untouched.
   App.displayName = (value) => {
     const s = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();

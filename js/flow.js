@@ -790,7 +790,7 @@
       App.setFieldError('roll', 'Enter your roll number.');
       ok = false;
     } else if (!/^[A-Z0-9]{4,20}$/.test(roll)) {
-      App.setFieldError('roll', 'Use letters and numbers only, like 25B11DS144.');
+      App.setFieldError('roll', 'Use letters and numbers only (your AUS roll number).');
       ok = false;
     } else {
       App.setFieldError('roll', '');
