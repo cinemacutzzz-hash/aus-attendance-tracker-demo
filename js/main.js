@@ -95,6 +95,9 @@
       hideSplash();
     }
   }
+  // Let the health poller retry the initial load automatically when the
+  // backend comes back after an outage.
+  App.reloadState = loadInitialState;
 
   // ---------------------------------------------------------------------
   // Live server events (SSE)

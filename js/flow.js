@@ -628,6 +628,7 @@
   };
 
   App.pollHealth = async function pollHealth() {
+    const wasDown = Boolean(state.serverDown);
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5000);
@@ -656,6 +657,18 @@
         }
       }
       if (state.view === 'dashboard' && state.snapshot) App.renderSchedulerUI();
+      // The backend just came back after an outage: reload this device's own
+      // workspace automatically instead of leaving the stale offline/login
+      // screen until a manual browser refresh.
+      if (wasDown && !state.isDemo && !state.recovering && !App.isBusy() && typeof App.reloadState === 'function') {
+        state.recovering = true;
+        Promise.resolve()
+          .then(() => App.reloadState())
+          .catch(() => {})
+          .then(() => {
+            state.recovering = false;
+          });
+      }
     } catch (_) {
       state.serverDown = true;
     }

@@ -352,6 +352,38 @@
     };
     const isRetiredReadStatus = (status) => status === 404 || status >= 500;
 
+    const timeoutJson = () =>
+      transportErrorJson(
+        504,
+        'TIMEOUT',
+        'The hosted tracker took too long to respond.',
+        'The portal may be slow right now. Wait a moment and try again.'
+      );
+    // When a long sign-in/refresh request loses its connection or gets an HTML
+    // gateway page, ask /api/health whether the tracker itself is still up. A
+    // healthy backend means the proxy/gateway cut a slow portal wait (for
+    // example while Turnstile was still running), not that the backend is
+    // unreachable. Say "timed out" instead of sending the student chasing a
+    // phantom offline error.
+    const backendIsHealthy = async () => {
+      try {
+        const probeController = typeof AbortController === 'function' ? new AbortController() : null;
+        const probeTimer = probeController ? setTimeout(() => probeController.abort(), 5000) : null;
+        const probe = await realFetch(`${state.base}/api/health`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          mode: 'cors',
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: probeController ? probeController.signal : undefined,
+        });
+        if (probeTimer) clearTimeout(probeTimer);
+        return Boolean(probe && probe.ok && isJsonResponse(probe));
+      } catch (_) {
+        return false;
+      }
+    };
+
     let response = null;
     let failedResponse = null;
     try {
@@ -364,16 +396,17 @@
           failedResponse = response;
           response = null;
         }
+      } else if (longCall && response && response.status >= 500 && !isJsonResponse(response)) {
+        // Gateway/proxy error page for a long POST; treat like a dropped call
+        // and verify backend health below before deciding what to report.
+        // Auth rejections (401/403) still pass through to the password prompt.
+        failedResponse = response;
+        response = null;
       }
     } catch (err) {
       if (err && (err.name === 'AbortError' || /abort|timeout/i.test(String(err.message || '')))) {
         if (ownTimer) clearTimeout(ownTimer);
-        return transportErrorJson(
-          504,
-          'TIMEOUT',
-          'The hosted tracker took too long to respond.',
-          'The portal may be slow right now. Wait a moment and try again.'
-        );
+        return timeoutJson();
       }
     }
     if (ownTimer) clearTimeout(ownTimer);
@@ -398,6 +431,9 @@
         // The primary host answered with a usable error body; pass that JSON
         // through so the app can explain it instead of claiming total outage.
         return failedResponse;
+      }
+      if (longCall && (await backendIsHealthy())) {
+        return timeoutJson();
       }
       return transportErrorJson(
         502,
