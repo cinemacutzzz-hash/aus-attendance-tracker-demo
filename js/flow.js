@@ -533,7 +533,7 @@
       }
       if (awaiting) {
         e.sessionBannerText.textContent = relayOnly
-          ? `Automatic checks for ${who} are paused. The AUS portal needs a fresh Cloudflare verification, which this hosted tracker cannot complete by itself — sign in again from a home connection to resume on every device.`
+          ? `Automatic checks for ${who} are paused while the AUS portal waits for a fresh Cloudflare verification. The hosted relay queues tokens automatically — try Sync again in a moment.`
           : `Automatic checks for ${who} are paused. The AUS portal needs a Cloudflare verification to sign in — sign in again to resume.`;
       } else if (reason === 'invalid_credentials') {
         e.sessionBannerText.textContent = `The saved ECAP password for ${who} was rejected, so automatic sign-in is paused. Enter the current password to resume.`;
@@ -958,7 +958,7 @@
       (err && App.errorText(err)) ||
       'The AUS portal session has expired.';
     const resume = awaiting
-      ? `Sign in again with your ECAP password${relayOnly ? ' from a home connection — this hosted tracker cannot finish the portal’s Cloudflare verification on its own' : ''}.`
+      ? `Sign in again with your ECAP password${relayOnly ? ' — the hosted tracker applies its queued Cloudflare verification token automatically' : ''}.`
       : invalid
         ? `Enter the current ECAP password for ${roll} to reconnect.`
         : `Enter your ECAP password for ${roll} to reconnect.`;

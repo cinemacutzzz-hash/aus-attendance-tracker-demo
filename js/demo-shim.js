@@ -713,7 +713,7 @@
       <div class="aus-head"><strong>Tracker connector</strong><button class="aus-x" type="button" aria-label="Close connector">×</button></div>
       <div class="aus-status"><span class="aus-dot"></span><span class="aus-status-text"></span></div>
       <p>Optional: change the hosted backend URL or tracker password. Signing in on the login screen connects the hosted tracker automatically. Leave the password blank unless that backend asks for one; it stays only in this browser.</p>
-      <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.zerops.app"></label>
+      <label>Backend URL<input class="aus-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-tracker.onrender.com"></label>
       <label>Tracker password<input class="aus-pass" type="password" autocomplete="off" spellcheck="false"></label>
       <div class="aus-row">
         <button class="aus-save is-primary" type="button">Save &amp; connect</button>
