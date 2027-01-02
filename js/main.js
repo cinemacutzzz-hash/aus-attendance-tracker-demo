@@ -177,7 +177,8 @@
           App.toast('info', 'Background sync finished', 'Profile was refreshed; the attendance report is still not available.');
         }
       }
-      App.refreshAccounts();
+      if (Array.isArray(msg.accounts)) state.accounts = msg.accounts;
+      else App.refreshAccounts();
       return;
     }
 

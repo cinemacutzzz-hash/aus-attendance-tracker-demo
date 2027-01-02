@@ -36,6 +36,7 @@
   };
 
   function applySyncPayload(data, { demo = false } = {}) {
+    if (Array.isArray(data.accounts)) state.accounts = data.accounts;
     if (data.settings) state.settings = data.settings;
     if (data.scheduler) state.scheduler = data.scheduler;
     if (data.selfHeal) state.selfHeal = data.selfHeal;
@@ -826,7 +827,7 @@
       });
       stopLoginBusy();
       applySyncPayload(data, { demo: false });
-      await App.refreshAccounts();
+      if (!Array.isArray(data.accounts)) await App.refreshAccounts();
       e.loginPass.value = '';
       if (App.syncRememberControl) App.syncRememberControl();
       App.pollHealth();
@@ -906,7 +907,7 @@
         : await App.api('/api/refresh', { method: 'POST', body: { rollNumber: state.roll } });
       applySyncPayload(data, { demo });
       if (demo) state.roll = 'demo';
-      else await App.refreshAccounts();
+      else if (!Array.isArray(data.accounts)) await App.refreshAccounts();
       App.pollHealth();
       App.renderDashboard();
       App.renderTopbar();
@@ -1013,7 +1014,7 @@
                 body: { rollNumber: state.roll, password: pass, remember },
               });
               applySyncPayload(data, { demo: false });
-              await App.refreshAccounts();
+              if (!Array.isArray(data.accounts)) await App.refreshAccounts();
               App.closeModal();
               App.pollHealth();
               App.renderDashboard();
